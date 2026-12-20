@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Phone } from 'lucide-react';
+import { CheckCircle2, Crosshair, ExternalLink, MapPin, Navigation, Phone } from 'lucide-react';
 import type { EstateMeta, InquiryRecord, Plot, UnitSystem } from '../types/plot';
 import { formatDimensions, validateInquiryForm } from '../utils/plotMath';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -9,6 +9,13 @@ import {
   buildWhatsAppUrl,
   WHATSAPP_DISPLAY_PHONE,
 } from '../utils/whatsapp';
+import {
+  buildGoogleMapsDirectionsUrl,
+  formatCoordsParam,
+  PLOT_LOCATION_LABEL,
+  PLOT_MAPS_SHARE_URL,
+  type TravelMode,
+} from '../utils/directions';
 
 interface SiteVisitSectionProps {
   estateMeta: EstateMeta;
@@ -37,12 +44,43 @@ export function SiteVisitSection({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<InquiryRecord | null>(null);
+  const [originInput, setOriginInput] = useState('');
+  const [travelMode, setTravelMode] = useState<TravelMode>('driving');
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (prefilledPlotId) {
       setPlotId(prefilledPlotId);
     }
   }, [prefilledPlotId]);
+
+  const handleUseMyLocation = () => {
+    if (!navigator.geolocation) {
+      setGpsStatus('Location services are unavailable in this browser. Enter your starting point or open Google Maps directly.');
+      return;
+    }
+    setLocatingGps(true);
+    setGpsStatus(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const coords = formatCoordsParam(position.coords.latitude, position.coords.longitude);
+        setOriginInput(coords);
+        setGpsStatus('Current location detected. Click below for turn-by-turn directions.');
+        setLocatingGps(false);
+      },
+      () => {
+        setGpsStatus('Could not access your location. Leave blank and Google Maps will use your location automatically.');
+        setLocatingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  };
+
+  const directionsUrl = buildGoogleMapsDirectionsUrl({
+    origin: originInput,
+    travelMode,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,6 +137,10 @@ export function SiteVisitSection({
             <div>
               <dt className="font-semibold text-[#181A1F]">Sales Gallery &amp; Pavilion</dt>
               <dd className="mt-0.5 text-[#575B64]">{estateMeta.salesAddress}</dd>
+              <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#4E535C]">
+                <MapPin className="h-3 w-3 shrink-0 text-[#1B4332]" aria-hidden="true" />
+                <span>{PLOT_LOCATION_LABEL}</span>
+              </dd>
             </div>
             <div>
               <dt className="font-semibold text-[#181A1F]">Direct Advisory Line</dt>
@@ -127,6 +169,95 @@ export function SiteVisitSection({
               </a>
             </div>
           </dl>
+
+          {/* Google Maps Directions Card */}
+          <div className="mt-6 rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[#181A1F]">
+                  <Navigation className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" aria-hidden="true" />
+                  <span>Directions from Your Location</span>
+                </h3>
+                <p className="mt-0.5 text-[11px] text-[#5E626B]">
+                  Leave blank to route automatically from your current location, or enter a landmark.
+                </p>
+              </div>
+              <a
+                href={PLOT_MAPS_SHARE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium text-[#1B4332] hover:underline"
+              >
+                <span>View Pin</span>
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
+
+            <div className="mt-3 flex flex-col gap-2 min-[420px]:flex-row">
+              <label htmlFor="directions-origin" className="sr-only">
+                Starting location (optional)
+              </label>
+              <input
+                id="directions-origin"
+                type="text"
+                value={originInput}
+                onChange={(e) => {
+                  setOriginInput(e.target.value);
+                  if (gpsStatus) setGpsStatus(null);
+                }}
+                placeholder="Starting point (optional, e.g. Gandhipuram)"
+                className="min-w-0 flex-1 rounded-md border border-[#D4CFC5] bg-white px-3 py-2 text-xs text-[#181A1F] placeholder:text-[#8E929B]"
+              />
+              <button
+                type="button"
+                onClick={handleUseMyLocation}
+                disabled={locatingGps}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#D4CFC5] bg-white px-3 py-2 text-xs font-medium text-[#181A1F] transition-colors hover:bg-[#EFECE6] disabled:opacity-60 whitespace-nowrap"
+              >
+                <Crosshair className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" aria-hidden="true" />
+                <span>{locatingGps ? 'Locating…' : 'My Location'}</span>
+              </button>
+            </div>
+
+            {gpsStatus && (
+              <p className="mt-1.5 text-[11px] text-[#4E535C]" role="status">
+                {gpsStatus}
+              </p>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-md border border-[#D8D3C9] bg-white p-0.5" role="group" aria-label="Travel mode">
+                {([
+                  ['driving', 'Drive'],
+                  ['transit', 'Transit'],
+                  ['walking', 'Walk'],
+                ] as const).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={travelMode === mode}
+                    onClick={() => setTravelMode(mode)}
+                    className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      travelMode === mode
+                        ? 'bg-[#1B4332] text-white'
+                        : 'text-[#575B64] hover:text-[#181A1F]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <a
+                href={directionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#1B4332] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#143426] min-[420px]:w-auto whitespace-nowrap"
+              >
+                <Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Get Directions</span>
+              </a>
+            </div>
+          </div>
 
           {inquiries.length > 0 && (
             <div className="mt-8 border-t border-[#DFDBD2] pt-6">
@@ -166,6 +297,15 @@ export function SiteVisitSection({
                   <span className="font-mono font-semibold text-[#1B4332]">{submittedRef.id}</span>.
                 </p>
                 <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1B4332] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#143426] sm:w-auto sm:py-2"
+                  >
+                    <Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Open Directions</span>
+                  </a>
                   <a
                     href={buildPhoneCallUrl()}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-[#1B4332] bg-white px-4 py-2.5 text-xs font-medium text-[#1B4332] transition-colors hover:bg-[#F1F6F3] sm:w-auto sm:py-2"

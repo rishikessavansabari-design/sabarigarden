@@ -1,4 +1,4 @@
-import { Bookmark, GitCompareArrows, LocateFixed, Phone, X } from 'lucide-react';
+import { Bookmark, GitCompareArrows, LocateFixed, Navigation, Phone, X } from 'lucide-react';
 import type { Plot, UnitSystem } from '../types/plot';
 import {
   formatArea,
@@ -20,6 +20,7 @@ import {
   buildWhatsAppUrl,
   WHATSAPP_RAW_NUMBER,
 } from '../utils/whatsapp';
+import { buildGoogleMapsDirectionsUrl } from '../utils/directions';
 
 interface PlotInspectorProps {
   plot: Plot;
@@ -234,14 +235,24 @@ export function PlotInspector({
               ? `Join Waitlist for ${plot.isCommercial ? `Shop ${plot.id}` : `Plot ${plot.id}`}`
               : `Inquire About Similar Plots`}
         </button>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+          <a
+            href={buildGoogleMapsDirectionsUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Get Google Maps directions to Sabari Garden"
+            className="inline-flex w-full items-center justify-center gap-1 rounded-md border border-[#D4CFC5] bg-white px-2 py-2.5 text-[11px] font-semibold text-[#181A1F] transition-colors hover:bg-[#F2F0EB] whitespace-nowrap sm:gap-1.5 sm:px-3 sm:text-xs"
+          >
+            <Navigation className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" aria-hidden="true" />
+            <span>Directions</span>
+          </a>
           <a
             href={buildPhoneCallUrl()}
             aria-label={`Call ${WHATSAPP_RAW_NUMBER} for enquiries`}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#1B4332] bg-white px-3 py-2.5 text-xs font-semibold text-[#1B4332] transition-colors hover:bg-[#F1F6F3] whitespace-nowrap"
+            className="inline-flex w-full items-center justify-center gap-1 rounded-md border border-[#1B4332] bg-white px-2 py-2.5 text-[11px] font-semibold text-[#1B4332] transition-colors hover:bg-[#F1F6F3] whitespace-nowrap sm:gap-1.5 sm:px-3 sm:text-xs"
           >
             <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Call Now</span>
+            <span>Call</span>
           </a>
           <a
             href={buildWhatsAppUrl(
@@ -254,7 +265,7 @@ export function PlotInspector({
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#1E8E4E] bg-[#1E8E4E] px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#17733F] whitespace-nowrap"
+            className="inline-flex w-full items-center justify-center gap-1 rounded-md border border-[#1E8E4E] bg-[#1E8E4E] px-2 py-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#17733F] whitespace-nowrap sm:gap-1.5 sm:px-3 sm:text-xs"
           >
             <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
             <span>WhatsApp</span>

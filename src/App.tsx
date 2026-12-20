@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Eye, EyeOff, FileText, Menu, Phone, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, EyeOff, FileText, Menu, Navigation, Phone, X } from 'lucide-react';
 import {
   DEFAULT_ROADS,
   ESTATE_META as DEFAULT_ESTATE_META,
@@ -53,6 +53,7 @@ import {
   buildWhatsAppUrl,
   WHATSAPP_RAW_NUMBER,
 } from './utils/whatsapp';
+import { buildGoogleMapsDirectionsUrl } from './utils/directions';
 
 const STORAGE_SAVED_KEY = 'alderwood_saved_plots_v1';
 const STORAGE_COMPARE_KEY = 'alderwood_compare_plots_v1';
@@ -423,6 +424,16 @@ export default function App() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <a
+              href={buildGoogleMapsDirectionsUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Get Google Maps directions to Sabari Garden"
+              className="hidden h-9 w-9 items-center justify-center rounded-md border border-[#D4CFC5] bg-white text-xs font-medium text-[#181A1F] transition-colors hover:bg-[#EFECE6] whitespace-nowrap shrink-0 sm:inline-flex xl:h-auto xl:w-auto xl:gap-1.5 xl:px-3 xl:py-2"
+            >
+              <Navigation className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" aria-hidden="true" />
+              <span className="hidden xl:inline">Directions</span>
+            </a>
+            <a
               href={buildPhoneCallUrl()}
               aria-label={`Call ${WHATSAPP_RAW_NUMBER} for enquiries`}
               className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#1B4332] bg-white text-xs font-medium text-[#1B4332] transition-colors hover:bg-[#F1F6F3] whitespace-nowrap shrink-0 lg:h-auto lg:w-auto lg:gap-1.5 lg:px-3 lg:py-2"
@@ -485,6 +496,16 @@ export default function App() {
                   {label}
                 </a>
               ))}
+              <a
+                href={buildGoogleMapsDirectionsUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center gap-2 rounded-md px-3 py-2.5 text-[#1B4332] transition-colors hover:bg-[#EFECE6]"
+              >
+                <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Directions (Google Maps)</span>
+              </a>
               <div className="my-1 border-t border-[#E4E0D7]" />
               <button
                 type="button"
@@ -1034,7 +1055,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-[#DCD7CD] bg-[#FAF9F6] py-8 pb-24 sm:py-10">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-4 text-xs text-[#5E626B] sm:flex-row sm:items-center sm:px-6 sm:pr-28 lg:px-8 lg:pr-32">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-4 text-xs text-[#5E626B] sm:flex-row sm:items-center sm:px-6 sm:pr-40 lg:px-8 lg:pr-44">
           <div className="shrink-0">
             <span className="font-display font-semibold text-[#181A1F]">{estateMeta.brand}</span>
             <span aria-hidden="true" className="mx-2">·</span>
@@ -1045,6 +1066,15 @@ export default function App() {
             <a href="#ledger" className="whitespace-nowrap hover:text-[#181A1F]">Plot Ledger</a>
             <a href="#specifications" className="whitespace-nowrap hover:text-[#181A1F]">Specifications</a>
             <a href="#visit" className="whitespace-nowrap hover:text-[#181A1F]">Site Visit</a>
+            <a
+              href={buildGoogleMapsDirectionsUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[#181A1F] hover:underline"
+            >
+              <Navigation className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" aria-hidden="true" />
+              <span>Directions</span>
+            </a>
             <a
               href={buildPhoneCallUrl()}
               className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[#1B4332] hover:underline"
@@ -1125,13 +1155,23 @@ export default function App() {
           </div>
         </div>
       )}
-      {/* Dedicated Floating Call & WhatsApp Enquiry Buttons (hidden while PlotInspector is open, and tucked on mobile/tablet until scrolled past hero strip) */}
+      {/* Dedicated Floating Directions, Call & WhatsApp Buttons (hidden while PlotInspector is open, and tucked on mobile/tablet until scrolled past hero strip) */}
       {!selectedPlot && (
         <div
           className={`fixed bottom-4 right-4 z-40 flex-row items-center gap-2 ${
             scrolledPastHero ? 'flex' : 'hidden lg:flex'
           }`}
         >
+          <a
+            href={buildGoogleMapsDirectionsUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Get Directions on Google Maps"
+            aria-label="Get Google Maps directions to Sabari Garden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1B4332]/25 bg-white text-[#1B4332] shadow-lg transition-all hover:scale-105 hover:bg-[#F1F6F3] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+          >
+            <Navigation className="h-5 w-5" aria-hidden="true" />
+          </a>
           <a
             href={buildPhoneCallUrl()}
             title={`Call for Enquiries (${WHATSAPP_RAW_NUMBER})`}
