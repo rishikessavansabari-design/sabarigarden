@@ -40,7 +40,7 @@ export function EstateSettingsForm({ initialMeta, onSave }: EstateSettingsFormPr
   };
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-6 sm:p-8" noValidate>
+    <form onSubmit={handleSubmit} className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-4 sm:p-8" noValidate>
       <div className="flex flex-col gap-2 border-b border-[#E6E2D9] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-[#181A1F]">Brand &amp; Estate Settings</h2>
@@ -249,7 +249,7 @@ export function EstateSettingsForm({ initialMeta, onSave }: EstateSettingsFormPr
         </div>
       </div>
 
-      <div className="mt-8 flex items-center justify-end gap-3 border-t border-[#E6E2D9] pt-5">
+      <div className="mt-8 flex flex-col-reverse gap-2.5 border-t border-[#E6E2D9] pt-5 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
         <button
           type="button"
           onClick={() => {
@@ -257,14 +257,14 @@ export function EstateSettingsForm({ initialMeta, onSave }: EstateSettingsFormPr
             setErrors({});
             setSaveError(null);
           }}
-          className="rounded-md border border-[#D4CFC5] bg-white px-4 py-2 text-xs font-medium text-[#181A1F] hover:bg-[#EFECE6]"
+          className="w-full rounded-md border border-[#D4CFC5] bg-white px-4 py-2.5 text-xs font-medium text-[#181A1F] hover:bg-[#EFECE6] sm:w-auto sm:py-2"
         >
           Revert Changes
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4332] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#143426] disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#1B4332] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#143426] disabled:opacity-60 sm:w-auto sm:py-2"
         >
           <Save className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{saving ? 'Saving…' : 'Save Estate Settings'}</span>

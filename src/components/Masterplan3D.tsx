@@ -212,7 +212,6 @@ export function Masterplan3D({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xe6ecef);
-    scene.fog = new THREE.Fog(0xe6ecef, 260, 620);
 
     // Mandatory studio PMREM environment reflections
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -221,15 +220,36 @@ export function Masterplan3D({
     pmremGenerator.dispose();
 
     // Camera framed to showcase all 96 plots + 2 shops + eastern Main Road past Plots 1,2,3 down to Plot 31 Bus Stop
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 920);
-    camera.position.set(148, 160, 218);
+    const initialAspect = width / height;
+    const getPortraitScale = (asp: number) =>
+      asp < 1 ? Math.min(2.15, Math.max(1.0, 1.32 / Math.max(0.55, asp))) : 1;
+    const applyFog = (mode: LightingMode, asp: number) => {
+      const fogScale = Math.max(1, getPortraitScale(asp));
+      if (mode === 'golden') {
+        scene.fog = new THREE.Fog(0xebd9c3, 390 * fogScale, 980 * fogScale);
+      } else {
+        scene.fog = new THREE.Fog(0xe6ecef, 420 * fogScale, 1050 * fogScale);
+      }
+    };
+    applyFog(latestStateRef.current.lightingMode, initialAspect);
+    const portraitScale = getPortraitScale(initialAspect);
+    const camera = new THREE.PerspectiveCamera(40, initialAspect, 0.5, 2200);
+    const overviewBaseX = 148;
+    const overviewBaseY = 160;
+    const overviewBaseZ = 218;
+    const overviewTarget = new THREE.Vector3(22, 0, -4);
+    camera.position.set(
+      overviewTarget.x + (overviewBaseX - overviewTarget.x) * portraitScale,
+      overviewBaseY * portraitScale,
+      overviewTarget.z + (overviewBaseZ - overviewTarget.z) * portraitScale,
+    );
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(22, 0, -4);
+    controls.target.copy(overviewTarget);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.07;
     controls.minDistance = 14;
-    controls.maxDistance = 420;
+    controls.maxDistance = 760;
     controls.maxPolarAngle = Math.PI / 2 - 0.08;
     controls.minPolarAngle = 0.05;
     controls.update();
@@ -726,7 +746,6 @@ export function Masterplan3D({
       // Lighting mood update
       if (opts.lightingMode === 'golden') {
         scene.background = new THREE.Color(0xebd9c3);
-        scene.fog = new THREE.Fog(0xebd9c3, 240, 580);
         keyLight.color.setHex(0xffd29d);
         keyLight.intensity = 1.8;
         keyLight.position.set(-120, 74, 96);
@@ -736,7 +755,6 @@ export function Masterplan3D({
         renderer.toneMappingExposure = 1.04;
       } else {
         scene.background = new THREE.Color(0xe6ecef);
-        scene.fog = new THREE.Fog(0xe6ecef, 260, 620);
         keyLight.color.setHex(0xfff1dc);
         keyLight.intensity = 1.55;
         keyLight.position.set(110, 145, 92);
@@ -745,6 +763,7 @@ export function Masterplan3D({
         hemiLight.intensity = 0.85;
         renderer.toneMappingExposure = 1.06;
       }
+      applyFog(opts.lightingMode, camera.aspect);
 
       const unitChanged = opts.unit !== currentUnit;
       currentUnit = opts.unit;
@@ -838,16 +857,17 @@ export function Masterplan3D({
     };
 
     const flyToPreset = (preset: CameraPreset, plotId: string | null) => {
+      const pScale = getPortraitScale(camera.aspect);
       if (preset === 'top') {
-        _targetPos.set(22, 345, 6);
+        _targetPos.set(22, 345 * pScale, 6);
         _targetLook.set(22, 0, -8);
       } else if (preset === 'street') {
         // Entrance view between Plot 2 and Plot 3 framing the Sabari Garden arch clearly
-        _targetPos.set(130, 11.2, -31.5);
+        _targetPos.set(130 + 12 * (pScale - 1), 11.2, -31.5);
         _targetLook.set(92, 2.5, -33.8);
       } else if (preset === 'mainroad') {
         // Clear view of Bus Stop, docked mini-bus, zebra crossing & unobstructed Plot 31 on the left
-        _targetPos.set(48, 22, 92);
+        _targetPos.set(48, 22 * Math.min(1.35, pScale), 92 + 16 * (pScale - 1));
         _targetLook.set(70, 1.8, 55);
       } else if (preset === 'focus' && plotId) {
         const node = plotNodes.get(plotId);
@@ -855,19 +875,27 @@ export function Masterplan3D({
           const px = node.plot.centerXFt * FT_TO_M;
           const pz = node.plot.centerZFt * FT_TO_M;
           _targetLook.set(px, 0.8, pz);
-          const d = 24;
-          const h = 21;
+          const d = 24 * Math.min(1.35, pScale);
+          const h = 21 * Math.min(1.35, pScale);
           if (node.plot.roadSide === 'south') _targetPos.set(px + 6, h, pz + d);
           else if (node.plot.roadSide === 'north') _targetPos.set(px - 6, h, pz - d);
           else if (node.plot.roadSide === 'west') _targetPos.set(px - d, h, pz + 6);
           else _targetPos.set(px + d, h, pz + 6);
         } else {
-          _targetPos.set(148, 160, 218);
-          _targetLook.set(22, 0, -4);
+          _targetPos.set(
+            overviewTarget.x + (overviewBaseX - overviewTarget.x) * pScale,
+            overviewBaseY * pScale,
+            overviewTarget.z + (overviewBaseZ - overviewTarget.z) * pScale,
+          );
+          _targetLook.copy(overviewTarget);
         }
       } else {
-        _targetPos.set(148, 160, 218);
-        _targetLook.set(22, 0, -4);
+        _targetPos.set(
+          overviewTarget.x + (overviewBaseX - overviewTarget.x) * pScale,
+          overviewBaseY * pScale,
+          overviewTarget.z + (overviewBaseZ - overviewTarget.z) * pScale,
+        );
+        _targetLook.copy(overviewTarget);
       }
 
       camGoalPos.copy(_targetPos);
@@ -955,6 +983,10 @@ export function Masterplan3D({
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        setHoveredInfo(null);
+        return;
+      }
       if (e.buttons > 0) {
         setHoveredInfo(null);
         return;
@@ -1008,13 +1040,28 @@ export function Masterplan3D({
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
+    let lastIsPortrait = initialAspect < 1;
     const resizeObserver = new ResizeObserver(() => {
       if (disposed) return;
       const w = container.clientWidth || 1280;
       const h = container.clientHeight || 700;
-      camera.aspect = w / h;
+      const nextAspect = w / h;
+      camera.aspect = nextAspect;
       camera.updateProjectionMatrix();
+      applyFog(latestStateRef.current.lightingMode, nextAspect);
       renderer.setSize(w, h, false);
+      const nextIsPortrait = nextAspect < 1;
+      if (nextIsPortrait !== lastIsPortrait && !latestStateRef.current.selectedPlotId) {
+        lastIsPortrait = nextIsPortrait;
+        const ps = getPortraitScale(nextAspect);
+        camera.position.set(
+          overviewTarget.x + (overviewBaseX - overviewTarget.x) * ps,
+          overviewBaseY * ps,
+          overviewTarget.z + (overviewBaseZ - overviewTarget.z) * ps,
+        );
+        controls.target.copy(overviewTarget);
+        controls.update();
+      }
       requestRender();
     });
     resizeObserver.observe(container);

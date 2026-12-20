@@ -47,7 +47,7 @@ export function InquiriesManager({
   };
 
   return (
-    <div className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-6 sm:p-8">
+    <div className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-4 sm:p-8">
       <div className="flex flex-col gap-3 border-b border-[#E6E2D9] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-[#181A1F]">
@@ -85,8 +85,51 @@ export function InquiriesManager({
           </p>
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+        <>
+          {/* Mobile inquiry cards */}
+          <div className="mt-4 space-y-2.5 md:hidden">
+            {inquiries.map((inq) => (
+              <div key={inq.id} className="rounded-md border border-[#DCD7CD] bg-white p-3 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#181A1F]">{inq.fullName}</div>
+                    <div className="mt-0.5 font-mono text-[10px] text-[#686C75]">{inq.id}</div>
+                  </div>
+                  <span className="shrink-0 font-semibold text-[#1B4332]">Plot {inq.plotId}</span>
+                </div>
+                <div className="mt-2 space-y-0.5 text-[#575B64] break-all">
+                  <div>{inq.email}</div>
+                  <div className="font-mono tabular-nums">{inq.phone} · {inq.preferredDate}</div>
+                </div>
+                {inq.notes && <p className="mt-2 border-t border-[#ECE8E0] pt-2 text-[#575B64]">{inq.notes}</p>}
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#ECE8E0] pt-2">
+                  <select
+                    aria-label={`Status for inquiry ${inq.id}`}
+                    value={inq.status ?? 'new'}
+                    disabled={busyId === inq.id}
+                    onChange={(e) => void handleStatusChange(inq.id, e.target.value as InquiryStatus)}
+                    className="rounded-md border border-[#D4CFC5] bg-white px-2 py-1.5 text-xs capitalize text-[#181A1F]"
+                  >
+                    {STATUS_OPTIONS.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={busyId === inq.id}
+                    onClick={() => void handleDelete(inq.id)}
+                    aria-label={`Delete inquiry ${inq.id}`}
+                    className="rounded border border-[#D4CFC5] bg-white p-1.5 text-[#666B73] hover:border-[#C97B76] hover:text-[#A3302A] disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[#D6D1C7] font-semibold text-[#5A5E67]">
                 <th className="py-3 pr-3">Visitor</th>
@@ -145,6 +188,7 @@ export function InquiriesManager({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

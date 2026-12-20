@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CENTRAL_PARK_ZONE, DEFAULT_ROADS, PLOTS, ROAD_ZONES } from '../data/plots';
+import { LEGACY_STARTER_PLOT_IDS, PARK_POLYGON_FT } from '../data/sabariGarden';
+import { MAIN_ROAD_POLYGON_FT } from '../scene/trafficAndBusStop';
 import {
   filterAndSortPlots,
   formatArea,
@@ -21,6 +23,18 @@ import {
   zonesOverlap,
 } from './plotMath';
 
+function pointInPoly(px: number, pz: number, poly: ReadonlyArray<readonly [number, number]>): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    if ((zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 test('all 96 residential plots + 2 commercial shops have unique IDs and positive dimensions', () => {
   assert.equal(PLOTS.length, 98);
   const ids = new Set(PLOTS.map((p) => p.id));
@@ -30,6 +44,7 @@ test('all 96 residential plots + 2 commercial shops have unique IDs and positive
   }
   assert.ok(ids.has('A') && ids.has('B'), 'Missing commercial Shop A or B');
   for (const plot of PLOTS) {
+    assert.equal(LEGACY_STARTER_PLOT_IDS.has(plot.id), false, `${plot.id} collides with legacy starter ID`);
     assert.ok(plot.sizeXFt >= 10 && plot.sizeZFt >= 10, `${plot.id} has valid Firestore bounds`);
     assert.ok(plot.frontageFt >= 10 && plot.depthFt >= 10, `${plot.id} has valid frontage/depth`);
     assert.ok(getPlotAreaSqFt(plot) > 300, `${plot.id} has positive surveyed area`);
@@ -38,24 +53,30 @@ test('all 96 residential plots + 2 commercial shops have unique IDs and positive
 
 test('no two plots overlap in Sabari Garden masterplan coordinates', () => {
   for (let i = 0; i < PLOTS.length; i++) {
-    const a = getPlotBoundsFt(PLOTS[i]);
+    const plotA = PLOTS[i];
+    const a = getPlotBoundsFt(plotA);
     for (let j = i + 1; j < PLOTS.length; j++) {
-      const b = getPlotBoundsFt(PLOTS[j]);
-      // Plots 96/1/2 and 18/6 share diagonal triangular zones — check axis-aligned overlap only for non-diagonal pairs
-      const isIrregularAdjacentPair =
-        (a.name === '96' && b.name === '1') ||
-        (a.name === '1' && b.name === '96') ||
-        (a.name === '1' && b.name === '2') ||
-        (a.name === '2' && b.name === '1') ||
-        (a.name === '18' && b.name === '6') ||
-        (a.name === '6' && b.name === '18');
-      if (isIrregularAdjacentPair) continue;
-      assert.equal(zonesOverlap(a, b, 0.05), false, `Plots ${a.name} and ${b.name} overlap!`);
+      const plotB = PLOTS[j];
+      const b = getPlotBoundsFt(plotB);
+      if (zonesOverlap(a, b, 0.05)) {
+        const polyA = plotA.polygonFt!;
+        const polyB = plotB.polygonFt!;
+        for (const [vx, vz] of polyA) {
+          const tx = vx + (plotA.centerXFt - vx) * 0.08;
+          const tz = vz + (plotA.centerZFt - vz) * 0.08;
+          assert.equal(pointInPoly(tx, tz, polyB), false, `Plot ${plotA.id} overlaps Plot ${plotB.id}`);
+        }
+        for (const [vx, vz] of polyB) {
+          const tx = vx + (plotB.centerXFt - vx) * 0.08;
+          const tz = vz + (plotB.centerZFt - vz) * 0.08;
+          assert.equal(pointInPoly(tx, tz, polyA), false, `Plot ${plotB.id} overlaps Plot ${plotA.id}`);
+        }
+      }
     }
   }
 });
 
-test('no plot overlaps the four 33 ft tar road corridors', () => {
+test('no plot overlaps the four 33 ft tar road corridors, Main Road, or OSR Park', () => {
   for (const plot of PLOTS) {
     const bounds = getPlotBoundsFt(plot);
     for (const road of ROAD_ZONES) {
@@ -63,6 +84,20 @@ test('no plot overlaps the four 33 ft tar road corridors', () => {
         zonesOverlap(bounds, road, 0.05),
         false,
         `Plot ${plot.id} overlaps road ${road.name}`,
+      );
+    }
+    for (const [vx, vz] of plot.polygonFt!) {
+      assert.equal(
+        pointInPoly(vx, vz, MAIN_ROAD_POLYGON_FT),
+        false,
+        `Plot ${plot.id} vertex (${vx}, ${vz}) overlaps Main Road`,
+      );
+      const tx = vx + (plot.centerXFt - vx) * 0.15;
+      const tz = vz + (plot.centerZFt - vz) * 0.15;
+      assert.equal(
+        pointInPoly(tx, tz, PARK_POLYGON_FT),
+        false,
+        `Plot ${plot.id} overlaps OSR Park`,
       );
     }
   }

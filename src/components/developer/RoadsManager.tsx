@@ -111,7 +111,7 @@ export function RoadsManager({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-6">
+      <div className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-4 sm:p-6">
         <div className="flex flex-col gap-4 border-b border-[#E6E2D9] pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-semibold text-[#181A1F]">
@@ -179,16 +179,16 @@ export function RoadsManager({
         </div>
 
         {/* Summary row */}
-        <div className="mt-4 grid grid-cols-2 divide-y divide-[#E4E0D7] rounded-md border border-[#E4E0D7] bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="px-4 py-3">
+        <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-[#E4E0D7] bg-[#E4E0D7] sm:grid-cols-4">
+          <div className="bg-white px-3.5 py-3 sm:px-4">
             <p className="text-[11px] text-[#5E626B]">Total Corridors</p>
-            <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-[#181A1F]">
+            <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#181A1F] sm:text-lg">
               {summary.count}
             </p>
           </div>
-          <div className="px-4 py-3">
+          <div className="bg-white px-3.5 py-3 sm:px-4">
             <p className="text-[11px] text-[#5E626B]">Width Range</p>
-            <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-[#181A1F]">
+            <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#181A1F] sm:text-lg">
               {summary.count === 0
                 ? '—'
                 : summary.minWidthFt === summary.maxWidthFt
@@ -196,22 +196,100 @@ export function RoadsManager({
                   : `${formatLength(summary.minWidthFt, unit, 0)}–${formatLength(summary.maxWidthFt, unit, 0)}`}
             </p>
           </div>
-          <div className="px-4 py-3">
+          <div className="bg-white px-3.5 py-3 sm:px-4">
             <p className="text-[11px] text-[#5E626B]">Combined Length</p>
-            <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-[#181A1F]">
+            <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#181A1F] sm:text-lg">
               {formatLength(summary.totalLengthFt, unit, 0)}
             </p>
           </div>
-          <div className="px-4 py-3">
+          <div className="bg-white px-3.5 py-3 sm:px-4">
             <p className="text-[11px] text-[#5E626B]">Total Road Area</p>
-            <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-[#1B4332]">
+            <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#1B4332] sm:text-lg">
               {formatArea(summary.totalAreaSqFt, unit)}
             </p>
           </div>
         </div>
 
+        {/* Mobile road cards */}
+        <div className="mt-4 space-y-2.5 md:hidden">
+          {roads.map((road) => {
+            const overlaps = findRoadOverlaps(road, plots, [CENTRAL_PARK_ZONE]);
+            return (
+              <div key={road.id} className="rounded-md border border-[#DCD7CD] bg-white p-3 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-[#181A1F]">{road.name}</div>
+                    <div className="font-mono text-[10px] text-[#6B7079]">
+                      {road.id} · {road.orientation === 'east-west' ? 'East–West' : 'North–South'}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-[#1B4332]">
+                    {formatArea(getRoadAreaSqFt(road), unit)}
+                  </span>
+                </div>
+                <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#575B64]">
+                  {formatLength(road.widthFt, unit, 1)} W × {formatLength(road.lengthFt, unit, 1)} L · Center ({road.centerXFt}, {road.centerZFt}) ft
+                </p>
+                {overlaps.length > 0 && (
+                  <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-[#8C5013]">
+                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{overlaps[0]}{overlaps.length > 1 ? ` +${overlaps.length - 1}` : ''}</span>
+                  </p>
+                )}
+                <div className="mt-2.5 flex items-center justify-end gap-1.5 border-t border-[#ECE8E0] pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrors({});
+                      setFormError(null);
+                      setEditing({ road: { ...road }, isEditing: true });
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-[#D4CFC5] bg-white px-2.5 py-1.5 font-medium text-[#181A1F]"
+                  >
+                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  {confirmDeleteId === road.id ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleDelete(road.id)}
+                        className="rounded bg-[#A3302A] px-2.5 py-1.5 font-medium text-white"
+                      >
+                        Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="rounded border border-[#D4CFC5] bg-white px-2 py-1.5 font-medium"
+                      >
+                        No
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(road.id)}
+                      aria-label={`Delete ${road.name}`}
+                      className="rounded border border-[#D4CFC5] bg-white p-1.5 text-[#666B73]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {roads.length === 0 && (
+            <p className="py-8 text-center text-xs text-[#575B64]">
+              No roads defined yet. Click &ldquo;Add Road&rdquo; or &ldquo;Reset&rdquo; to restore default corridors.
+            </p>
+          )}
+        </div>
+
         {/* Road table */}
-        <div className="mt-5 overflow-x-auto">
+        <div className="mt-5 hidden overflow-x-auto md:block">
           <table className="w-full min-w-[740px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[#D6D1C7] font-semibold text-[#5A5E67]">
@@ -316,13 +394,13 @@ export function RoadsManager({
       {/* Inline Road Editor Modal */}
       {editing && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[rgba(24,26,31,0.55)] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[rgba(24,26,31,0.55)] p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="road-editor-title"
         >
-          <div className="w-full max-w-xl rounded-lg border border-[#D4CFC5] bg-[#FAF9F6] shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E4E0D7] px-6 py-4">
+          <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg border border-[#D4CFC5] bg-[#FAF9F6] shadow-xl">
+            <div className="flex items-start justify-between gap-2 border-b border-[#E4E0D7] px-4 py-3 sm:items-center sm:px-6 sm:py-4">
               <div>
                 <h3 id="road-editor-title" className="text-base font-semibold text-[#181A1F]">
                   {editing.isEditing ? `Edit ${editing.road.name}` : 'Add Road Corridor'}
@@ -335,13 +413,13 @@ export function RoadsManager({
                 type="button"
                 onClick={() => setEditing(null)}
                 aria-label="Close road editor"
-                className="rounded-md p-2 text-[#575B64] hover:bg-[#ECE9E2]"
+                className="shrink-0 rounded-md p-2 text-[#575B64] hover:bg-[#ECE9E2]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-6" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6" noValidate>
               {formError && (
                 <div role="alert" className="rounded-md border border-[#E5B8B5] bg-[#FDF3F2] px-3.5 py-2.5 text-xs text-[#8C2620]">
                   {formError}

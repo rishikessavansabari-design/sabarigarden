@@ -70,10 +70,10 @@ export function PlotLedger({
   };
 
   return (
-    <section id="ledger" className="mx-auto max-w-[1200px] px-6 py-20 lg:px-8 scroll-mt-16">
-      <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+    <section id="ledger" className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20 scroll-mt-16">
+      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-6">
         <div className="max-w-xl">
-          <h2 className="text-3xl font-semibold tracking-tight text-[#181A1F]">
+          <h2 className="text-2xl font-semibold tracking-tight text-[#181A1F] sm:text-3xl">
             Masterplan Plot Ledger
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-[#575B64]">
@@ -111,13 +111,13 @@ export function PlotLedger({
       <div className="mt-8 flex flex-col gap-3 border-y border-[#DFDBD2] py-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           {/* Status filter tabs */}
-          <div className="flex items-center gap-0.5 rounded-md bg-[#E9E6DE] p-0.5" role="group" aria-label="Ledger status filter">
+          <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-md bg-[#E9E6DE] p-0.5" role="group" aria-label="Ledger status filter">
             {(['all', 'available', 'reserved', 'sold'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => onStatusFilterChange(st)}
-                className={`rounded px-3 py-1.5 text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
+                className={`rounded px-2.5 py-1.5 text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 sm:px-3 ${
                   statusFilter === st
                     ? 'bg-white text-[#181A1F] shadow-xs'
                     : 'text-[#575B64] hover:text-[#181A1F]'
@@ -187,8 +187,8 @@ export function PlotLedger({
         )}
       </div>
 
-      {/* Responsive Table */}
-      <div className="mt-3 overflow-x-auto">
+      {/* Responsive Cards (mobile <md) & Table (tablet/desktop md+) */}
+      <div className="mt-3">
         {visiblePlots.length === 0 ? (
           <div className="border-y border-[#DFDBD2] py-14 text-center">
             <p className="text-sm font-medium text-[#181A1F]">No plots match your current filters</p>
@@ -197,10 +197,99 @@ export function PlotLedger({
             </p>
           </div>
         ) : (
-          <table className="w-full min-w-[820px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-[#D6D1C7] text-xs font-semibold text-[#5A5E67]">
-                <th className="py-3 pr-3">
+          <>
+            {/* Mobile Plot Cards */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {visiblePlots.map((plot) => {
+                const pricing = getPlotPricing(plot);
+                const statusInfo = STATUS_TEXT[plot.status];
+                const isSelected = plot.id === selectedPlotId;
+                const isSaved = savedIds.includes(plot.id);
+                const isCompared = compareIds.includes(plot.id);
+
+                return (
+                  <article
+                    key={plot.id}
+                    className={`rounded-lg border p-3.5 transition-colors ${
+                      isSelected
+                        ? 'border-[#1B4332] bg-[#E5ECE6]'
+                        : 'border-[#DCD7CD] bg-[#FAF9F6]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-[#181A1F]">
+                            {plot.isCommercial ? `Shop ${plot.id}` : `Plot ${plot.id}`}
+                          </span>
+                          <span className={`text-[11px] font-medium ${statusInfo.colorClass}`}>
+                            {statusInfo.label}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-[#575B64]">
+                          {plot.block} Block · {plot.phase} · {plot.facing} · {formatLength(plot.roadWidthFt, unit, 0)} rd
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-mono text-sm font-semibold tabular-nums text-[#181A1F]">
+                        {formatCurrency(pricing.totalPrice)}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#E6E2D9] pt-2.5 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono tabular-nums text-[#373B42]">
+                        <span>{formatDimensions(plot.frontageFt, plot.depthFt, unit)}</span>
+                        <span className="text-[#9E9B92]" aria-hidden="true">·</span>
+                        <span>{formatArea(pricing.areaSqFt, unit)}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onInspectIn3D(plot.id)}
+                        className="flex-1 rounded-md border border-[#1B4332] bg-[#1B4332] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#143426]"
+                      >
+                        Inspect 3D
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleCompare(plot.id)}
+                        disabled={!isCompared && compareIds.length >= 3}
+                        aria-label={`${isCompared ? 'Remove' : 'Add'} Plot ${plot.id} ${isCompared ? 'from' : 'to'} comparison`}
+                        aria-pressed={isCompared}
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors disabled:opacity-40 ${
+                          isCompared
+                            ? 'border-[#181A1F] bg-[#181A1F] text-white'
+                            : 'border-[#D4CFC5] bg-white text-[#4F535C] hover:bg-[#F1EFEA]'
+                        }`}
+                      >
+                        <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleSave(plot.id)}
+                        aria-label={`${isSaved ? 'Unsave' : 'Save'} Plot ${plot.id}`}
+                        aria-pressed={isSaved}
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                          isSaved
+                            ? 'border-[#1B4332] bg-[#1B4332] text-white'
+                            : 'border-[#D4CFC5] bg-white text-[#4F535C] hover:bg-[#F1EFEA]'
+                        }`}
+                      >
+                        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop Sortable Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#D6D1C7] text-xs font-semibold text-[#5A5E67]">
+                    <th className="py-3 pr-3">
                   <button
                     type="button"
                     onClick={() => handleSort('id')}
@@ -329,6 +418,8 @@ export function PlotLedger({
               })}
             </tbody>
           </table>
+            </div>
+          </>
         )}
       </div>
     </section>

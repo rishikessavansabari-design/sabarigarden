@@ -12,6 +12,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { DEFAULT_ROADS, ESTATE_META, PLOTS as DEFAULT_PLOTS } from '../../data/plots';
+import { LEGACY_STARTER_PLOT_IDS, LEGACY_STARTER_ROAD_IDS } from '../../data/sabariGarden';
 import {
   deleteInquiryById,
   deletePlotById,
@@ -235,7 +236,13 @@ export function DeveloperPortal({
     setCloudBusy(true);
     setBanner(null);
     try {
-      await seedPlanToFirestore(plots, estateMeta);
+      await seedPlanToFirestore(
+        plots,
+        estateMeta,
+        Array.from(LEGACY_STARTER_PLOT_IDS),
+        roads,
+        Array.from(LEGACY_STARTER_ROAD_IDS),
+      );
       onPlotsUpdated(plots, true);
       setBanner({ kind: 'success', text: 'Current masterplan published to Firestore.' });
     } catch (err) {
@@ -252,9 +259,9 @@ export function DeveloperPortal({
       await seedPlanToFirestore(
         DEFAULT_PLOTS,
         ESTATE_META,
-        plots.map((p) => p.id),
+        [...plots.map((p) => p.id), ...Array.from(LEGACY_STARTER_PLOT_IDS)],
         DEFAULT_ROADS,
-        roads.map((r) => r.id),
+        [...roads.map((r) => r.id), ...Array.from(LEGACY_STARTER_ROAD_IDS)],
       );
       onEstateUpdated(ESTATE_META);
       onPlotsUpdated(DEFAULT_PLOTS, true);
@@ -518,7 +525,7 @@ export function DeveloperPortal({
             key={id}
             type="button"
             onClick={() => setActiveTab(id)}
-            className={`flex-1 border-b-2 py-3 text-xs font-semibold ${
+            className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-3 text-xs font-semibold sm:flex-1 ${
               activeTab === id ? 'border-[#1B4332] text-[#181A1F]' : 'border-transparent text-[#5E626B]'
             }`}
           >
@@ -527,15 +534,15 @@ export function DeveloperPortal({
         ))}
       </div>
 
-      <main className="mx-auto max-w-[1200px] px-6 py-8 lg:px-8">
+      <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Owner header line */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-[#181A1F]">
+          <div className="min-w-0">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-[#181A1F] sm:text-2xl">
               {estateMeta.project}
             </h1>
-            <p className="mt-1 text-xs text-[#575B64]">
-              Authorized owner: <span className="font-mono font-medium text-[#181A1F]">{user.email}</span>
+            <p className="mt-1 break-words text-xs text-[#575B64]">
+              Authorized owner: <span className="break-all font-mono font-medium text-[#181A1F]">{user.email}</span>
               <span aria-hidden="true" className="mx-2">·</span>
               <span>{isCloudSeeded ? 'Synced with live database' : 'Using default starter plan (save to publish)'}</span>
             </p>
@@ -545,7 +552,7 @@ export function DeveloperPortal({
               type="button"
               disabled={cloudBusy}
               onClick={() => void handlePublishCurrentPlan()}
-              className="rounded-md bg-[#1B4332] px-4 py-2 text-xs font-medium text-white hover:bg-[#143426] disabled:opacity-60"
+              className="w-full rounded-md bg-[#1B4332] px-4 py-2 text-xs font-medium text-white hover:bg-[#143426] disabled:opacity-60 sm:w-auto"
             >
               {cloudBusy ? 'Publishing…' : 'Publish Starter Plan Live'}
             </button>
@@ -553,20 +560,20 @@ export function DeveloperPortal({
         </div>
 
         {/* Summary figures strip */}
-        <div className="mt-6 grid grid-cols-2 divide-y divide-[#E4E0D7] rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="px-5 py-4">
+        <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#D8D3C9] bg-[#E4E0D7] sm:grid-cols-4">
+          <div className="bg-[#FAF9F6] px-4 py-3.5 sm:px-5 sm:py-4">
             <p className="text-[11px] text-[#5E626B]">Total Plots</p>
             <p className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-[#181A1F]">{summary.totalPlots}</p>
           </div>
-          <div className="px-5 py-4">
+          <div className="bg-[#FAF9F6] px-4 py-3.5 sm:px-5 sm:py-4">
             <p className="text-[11px] text-[#5E626B]">Available</p>
             <p className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-[#1B4332]">{summary.availableCount}</p>
           </div>
-          <div className="px-5 py-4">
+          <div className="bg-[#FAF9F6] px-4 py-3.5 sm:px-5 sm:py-4">
             <p className="text-[11px] text-[#5E626B]">Reserved</p>
             <p className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-[#8E5918]">{summary.reservedCount}</p>
           </div>
-          <div className="px-5 py-4">
+          <div className="bg-[#FAF9F6] px-4 py-3.5 sm:px-5 sm:py-4">
             <p className="text-[11px] text-[#5E626B]">Sold</p>
             <p className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-[#666B73]">{summary.soldCount}</p>
           </div>
@@ -575,17 +582,17 @@ export function DeveloperPortal({
         {banner && (
           <div
             role={banner.kind === 'error' ? 'alert' : 'status'}
-            className={`mt-5 flex items-center justify-between rounded-md border px-4 py-3 text-xs ${
+            className={`mt-5 flex flex-wrap items-center justify-between gap-2 rounded-md border px-4 py-3 text-xs ${
               banner.kind === 'error'
                 ? 'border-[#E5B8B5] bg-[#FDF3F2] text-[#8C2620]'
                 : 'border-[#B9D2C4] bg-[#EFF6F2] text-[#1B4332]'
             }`}
           >
-            <span>{banner.text}</span>
+            <span className="min-w-0 flex-1">{banner.text}</span>
             <button
               type="button"
               onClick={() => setBanner(null)}
-              className="ml-4 font-semibold hover:underline"
+              className="shrink-0 font-semibold hover:underline"
             >
               Dismiss
             </button>
@@ -595,7 +602,7 @@ export function DeveloperPortal({
         {/* Active Tab Body */}
         <div className="mt-6">
           {activeTab === 'plots' && (
-            <div className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-6">
+            <div className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-4 sm:p-6">
               <div className="flex flex-col gap-4 border-b border-[#E6E2D9] pb-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
@@ -680,12 +687,90 @@ export function DeveloperPortal({
                     value={plotQuery}
                     onChange={(e) => setPlotQuery(e.target.value)}
                     placeholder="Search plot ID or block…"
-                    className="rounded-md border border-[#D4CFC5] bg-white px-3 py-1.5 text-xs"
+                    className="min-w-0 flex-1 rounded-md border border-[#D4CFC5] bg-white px-3 py-1.5 text-xs sm:w-52 sm:flex-none"
                   />
                 </div>
               </div>
 
-              <div className="mt-4 overflow-x-auto">
+              {/* Mobile plot cards */}
+              <div className="mt-4 grid grid-cols-1 gap-2.5 md:hidden">
+                {filteredPlots.map((plot) => {
+                  const pricing = getPlotPricing(plot);
+                  return (
+                    <div key={plot.id} className="rounded-md border border-[#DCD7CD] bg-white p-3 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="font-semibold text-[#181A1F]">Plot {plot.id}</span>
+                          <span className="ml-2 text-[#575B64]">{plot.block} · {plot.phase}</span>
+                        </div>
+                        <span className="shrink-0 font-mono font-semibold tabular-nums text-[#181A1F]">
+                          {formatCurrency(pricing.totalPrice)}
+                        </span>
+                      </div>
+                      <p className="mt-1 font-mono text-[11px] tabular-nums text-[#575B64]">
+                        {formatDimensions(plot.frontageFt, plot.depthFt, unit)} · {formatArea(pricing.areaSqFt, unit)}
+                      </p>
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#ECE8E0] pt-2.5">
+                        <select
+                          aria-label={`Status for Plot ${plot.id}`}
+                          value={plot.status}
+                          onChange={(e) => void handleQuickStatus(plot, e.target.value as PlotStatus)}
+                          className="rounded border border-[#D4CFC5] bg-white px-2 py-1.5 text-xs capitalize"
+                        >
+                          <option value="available">available</option>
+                          <option value="reserved">reserved</option>
+                          <option value="sold">sold</option>
+                        </select>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditorState({ plot, isEditing: true })}
+                            className="inline-flex items-center gap-1 rounded border border-[#D4CFC5] bg-white px-2.5 py-1.5 font-medium text-[#181A1F] hover:bg-[#EFECE6]"
+                          >
+                            <Pencil className="h-3 w-3" aria-hidden="true" />
+                            <span>Edit</span>
+                          </button>
+                          {confirmDeleteId === plot.id ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={cloudBusy}
+                                onClick={() => void handleDeletePlot(plot.id)}
+                                className="rounded bg-[#A3302A] px-2.5 py-1.5 font-medium text-white"
+                              >
+                                Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="rounded border border-[#D4CFC5] bg-white px-2 py-1.5 font-medium"
+                              >
+                                No
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(plot.id)}
+                              aria-label={`Delete Plot ${plot.id}`}
+                              className="rounded border border-[#D4CFC5] bg-white p-1.5 text-[#666B73] hover:border-[#C97B76] hover:text-[#A3302A]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                {filteredPlots.length === 0 && (
+                  <p className="py-10 text-center text-xs text-[#575B64]">
+                    No plots match your search filter.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-[#D6D1C7] font-semibold text-[#5A5E67]">

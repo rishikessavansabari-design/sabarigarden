@@ -20,16 +20,16 @@ export function SpecificationsSection({ estateMeta, roads, unit }: Specification
   const specs = SABARI_AMENITIES;
 
   return (
-    <section id="specifications" className="border-t border-[#DFDBD2] bg-[#ECE9E2]/60 py-20 scroll-mt-16">
-      <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-stretch">
+    <section id="specifications" className="border-t border-[#DFDBD2] bg-[#ECE9E2]/60 py-12 sm:py-16 lg:py-20 scroll-mt-16">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12 lg:items-stretch">
           {/* Left copy & architectural standards */}
           <div className="flex flex-col justify-between lg:col-span-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#1B4332]">
                 DTCP No. {DTCP_APPROVAL_NO} · RERA Approved
               </p>
-              <h2 className="mt-1.5 text-3xl font-semibold tracking-tight text-[#181A1F] text-balance">
+              <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#181A1F] text-balance sm:text-3xl">
                 Approved Layout &amp; On-Site Amenities
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[#575B64]">
@@ -70,9 +70,9 @@ export function SpecificationsSection({ estateMeta, roads, unit }: Specification
                   className="aspect-[16/10] w-full object-contain bg-[#FAF9F6] p-2"
                 />
               )}
-              <div className="flex items-center justify-between border-t border-[#E4E0D7] bg-[#FAF9F6] px-4 py-2.5 text-xs text-[#575B64]">
+              <div className="flex flex-col gap-1 border-t border-[#E4E0D7] bg-[#FAF9F6] px-4 py-2.5 text-xs text-[#575B64] sm:flex-row sm:items-center sm:justify-between">
                 <span>Official Approved Layout Sketch · OSR Park {PARK_AREA_SQM} sq.m ({PARK_AREA_PCT}%)</span>
-                <span className="font-mono tabular-nums text-[#181A1F]">{estateMeta.totalSiteAcres} Acres</span>
+                <span className="shrink-0 font-mono tabular-nums text-[#181A1F]">{estateMeta.totalSiteAcres} Acres</span>
               </div>
             </div>
 
@@ -113,7 +113,7 @@ export function SpecificationsSection({ estateMeta, roads, unit }: Specification
         </div>
 
         {/* Road & Access Measurements Schedule (synced live with Developer Roads Editor) */}
-        <div className="mt-14 rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-6">
+        <div className="mt-10 rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-4 sm:mt-14 sm:p-6">
           <div className="flex flex-col gap-2 border-b border-[#E4E0D7] pb-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h3 className="text-lg font-semibold tracking-tight text-[#181A1F]">
@@ -123,12 +123,56 @@ export function SpecificationsSection({ estateMeta, roads, unit }: Specification
                 Live surveyed corridor widths, lengths, orientations, and paved surface areas. Toggle ft / m in the 3D controls to convert units.
               </p>
             </div>
-            <p className="font-mono text-xs tabular-nums text-[#1B4332]">
+            <p className="shrink-0 font-mono text-xs tabular-nums text-[#1B4332]">
               {roadSummary.count} roads · {formatLength(roadSummary.totalLengthFt, unit, 0)} total length
             </p>
           </div>
 
-          <div className="mt-3 overflow-x-auto">
+          {/* Mobile Road Measurement Cards */}
+          <div className="mt-3 space-y-2.5 sm:hidden">
+            {roads.map((road) => (
+              <div key={road.id} className="rounded-md border border-[#E4E0D7] bg-white p-3 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-semibold text-[#181A1F]">{road.name}</span>
+                  <span className="shrink-0 text-[11px] text-[#575B64]">
+                    {road.orientation === 'east-west' ? 'East–West' : 'North–South'}
+                  </span>
+                </div>
+                <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-[#EFECE6] pt-2 font-mono text-[11px] tabular-nums">
+                  <div>
+                    <dt className="font-sans text-[10px] text-[#6B7079]">Width</dt>
+                    <dd className="text-[#181A1F]">{formatLength(road.widthFt, unit, 1)}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-sans text-[10px] text-[#6B7079]">Length</dt>
+                    <dd className="text-[#181A1F]">{formatLength(road.lengthFt, unit, 1)}</dd>
+                  </div>
+                  <div className="text-right">
+                    <dt className="font-sans text-[10px] text-[#6B7079]">Area</dt>
+                    <dd className="text-[#1B4332]">{formatArea(getRoadAreaSqFt(road), unit)}</dd>
+                  </div>
+                </dl>
+              </div>
+            ))}
+            {roads.length === 0 && (
+              <p className="py-6 text-center text-xs text-[#575B64]">No road segments configured yet.</p>
+            )}
+            {roads.length > 0 && (
+              <div className="rounded-md border border-[#CFCAC0] bg-[#F1EFE9] px-3 py-2.5 text-xs">
+                <div className="flex items-center justify-between font-semibold text-[#181A1F]">
+                  <span>Combined ({roadSummary.count} roads)</span>
+                  <span className="font-mono tabular-nums text-[#1B4332]">
+                    {formatArea(roadSummary.totalAreaSqFt, unit)}
+                  </span>
+                </div>
+                <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#575B64]">
+                  {formatLength(roadSummary.totalLengthFt, unit, 1)} combined length
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-3 hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[600px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[#D6D1C7] font-semibold text-[#5A5E67]">

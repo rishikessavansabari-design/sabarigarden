@@ -2,16 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildGeneralWhatsAppMessage,
+  buildPhoneCallUrl,
   buildPlotWhatsAppMessage,
   buildWhatsAppUrl,
   WHATSAPP_INTL_NUMBER,
   WHATSAPP_RAW_NUMBER,
 } from './whatsapp.ts';
 
-test('targets exact enquiry WhatsApp number 9442423000 (+91)', () => {
+test('targets exact enquiry WhatsApp and call number 9442423000 (+91)', () => {
   assert.equal(WHATSAPP_RAW_NUMBER, '9442423000');
   assert.equal(WHATSAPP_INTL_NUMBER, '919442423000');
   assert.equal(buildWhatsAppUrl(), 'https://wa.me/919442423000');
+  assert.equal(buildPhoneCallUrl(), 'tel:+919442423000');
 });
 
 test('URL-encodes custom WhatsApp enquiry messages safely', () => {

@@ -24,7 +24,11 @@ import {
 } from '../utils/developerValidation';
 import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
-import { SABARI_POLYGONS_BY_ID, SABARI_SURVEY_AREAS_BY_ID } from '../data/sabariGarden';
+import {
+  SABARI_PLOTS_BY_ID,
+  SABARI_POLYGONS_BY_ID,
+  SABARI_SURVEY_AREAS_BY_ID,
+} from '../data/sabariGarden';
 
 const PLOTS_COLLECTION = 'plots';
 const ROADS_COLLECTION = 'roads';
@@ -104,38 +108,42 @@ export async function fetchPublicPlots(): Promise<Plot[]> {
     const items: Plot[] = [];
     snap.forEach((docSnap) => {
       const d = docSnap.data();
+      const id = String(d.id ?? docSnap.id);
+      const surveyed = SABARI_PLOTS_BY_ID[id];
       items.push({
-        id: String(d.id ?? docSnap.id),
-        block: d.block,
-        phase: d.phase,
-        centerXFt: Number(d.centerXFt),
-        centerZFt: Number(d.centerZFt),
-        sizeXFt: Number(d.sizeXFt),
-        sizeZFt: Number(d.sizeZFt),
-        frontageFt: Number(d.frontageFt),
-        depthFt: Number(d.depthFt),
-        roadSide: d.roadSide,
-        roadWidthFt: Number(d.roadWidthFt),
-        facing: d.facing,
-        isCorner: Boolean(d.isCorner),
-        isParkFacing: Boolean(d.isParkFacing),
+        id,
+        block: surveyed ? surveyed.block : d.block,
+        phase: surveyed ? surveyed.phase : d.phase,
+        centerXFt: surveyed ? surveyed.centerXFt : Number(d.centerXFt),
+        centerZFt: surveyed ? surveyed.centerZFt : Number(d.centerZFt),
+        sizeXFt: surveyed ? surveyed.sizeXFt : Number(d.sizeXFt),
+        sizeZFt: surveyed ? surveyed.sizeZFt : Number(d.sizeZFt),
+        frontageFt: surveyed ? surveyed.frontageFt : Number(d.frontageFt),
+        depthFt: surveyed ? surveyed.depthFt : Number(d.depthFt),
+        roadSide: surveyed ? surveyed.roadSide : d.roadSide,
+        roadWidthFt: surveyed ? surveyed.roadWidthFt : Number(d.roadWidthFt),
+        facing: surveyed ? surveyed.facing : d.facing,
+        isCorner: surveyed ? surveyed.isCorner : Boolean(d.isCorner),
+        isParkFacing: surveyed ? surveyed.isParkFacing : Boolean(d.isParkFacing),
         status: d.status,
         pricePerSqFt: Number(d.pricePerSqFt),
         premiumPct: Number(d.premiumPct),
         maxFar: Number(d.maxFar),
         maxStories: Number(d.maxStories),
-        setbacksFt: {
-          front: Number(d.setbacksFt?.front ?? 0),
-          rear: Number(d.setbacksFt?.rear ?? 0),
-          left: Number(d.setbacksFt?.left ?? 0),
-          right: Number(d.setbacksFt?.right ?? 0),
-        },
+        setbacksFt: surveyed
+          ? surveyed.setbacksFt
+          : {
+              front: Number(d.setbacksFt?.front ?? 0),
+              rear: Number(d.setbacksFt?.rear ?? 0),
+              left: Number(d.setbacksFt?.left ?? 0),
+              right: Number(d.setbacksFt?.right ?? 0),
+            },
         elevationFt: Number(d.elevationFt),
         soilType: String(d.soilType ?? ''),
         description: String(d.description ?? ''),
-        surveyAreaSqFt: SABARI_SURVEY_AREAS_BY_ID[String(d.id ?? docSnap.id)],
-        polygonFt: SABARI_POLYGONS_BY_ID[String(d.id ?? docSnap.id)],
-        isCommercial: String(d.id ?? docSnap.id) === 'A' || String(d.id ?? docSnap.id) === 'B',
+        surveyAreaSqFt: SABARI_SURVEY_AREAS_BY_ID[id],
+        polygonFt: SABARI_POLYGONS_BY_ID[id],
+        isCommercial: id === 'A' || id === 'B',
       });
     });
     return items.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));

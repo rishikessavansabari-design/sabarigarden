@@ -84,15 +84,15 @@ export function PlotEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgba(24,26,31,0.55)] p-4 sm:p-8"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgba(24,26,31,0.55)] p-2 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="plot-editor-title"
     >
-      <div className="my-4 w-full max-w-4xl rounded-lg border border-[#D4CFC5] bg-[#FAF9F6] shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#E4E0D7] px-6 py-4">
-          <div>
-            <h2 id="plot-editor-title" className="text-lg font-semibold text-[#181A1F]">
+      <div className="my-2 w-full max-w-4xl rounded-lg border border-[#D4CFC5] bg-[#FAF9F6] shadow-xl sm:my-4">
+        <div className="flex items-start justify-between gap-2 border-b border-[#E4E0D7] px-4 py-3 sm:items-center sm:px-6 sm:py-4">
+          <div className="min-w-0">
+            <h2 id="plot-editor-title" className="text-base font-semibold text-[#181A1F] sm:text-lg">
               {isEditing ? `Edit Plot ${initialPlot.id}` : 'Add New Plot'}
             </h2>
             <p className="text-xs text-[#575B64]">
@@ -103,13 +103,13 @@ export function PlotEditorModal({
             type="button"
             onClick={onCancel}
             aria-label="Close plot editor"
-            className="rounded-md p-2 text-[#575B64] hover:bg-[#ECE9E2] hover:text-[#181A1F]"
+            className="shrink-0 rounded-md p-2 text-[#575B64] hover:bg-[#ECE9E2] hover:text-[#181A1F]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-12" noValidate>
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-12" noValidate>
           {/* Left form fields */}
           <div className="space-y-5 lg:col-span-8">
             {submitError && (

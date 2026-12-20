@@ -51,15 +51,15 @@ export function DeveloperLogin({ brand, onBackToSite }: DeveloperLoginProps) {
         </button>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1040px] flex-1 items-center px-6 py-12 lg:px-8">
-        <div className="grid w-full grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+      <main className="mx-auto flex w-full max-w-[1040px] flex-1 items-center px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div className="grid w-full grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
           {/* Left editorial introduction */}
           <div className="lg:col-span-5">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-[#1B4332]">
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Private Owner Access</span>
             </div>
-            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#181A1F] text-balance">
+            <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight text-[#181A1F] text-balance sm:text-3xl">
               Customize Your Masterplan &amp; Site Settings
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#575B64]">

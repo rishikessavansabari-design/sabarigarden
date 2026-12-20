@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Phone } from 'lucide-react';
 import type { EstateMeta, InquiryRecord, Plot, UnitSystem } from '../types/plot';
 import { formatDimensions, validateInquiryForm } from '../utils/plotMath';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import {
   buildGeneralWhatsAppMessage,
+  buildPhoneCallUrl,
   buildWhatsAppUrl,
   WHATSAPP_DISPLAY_PHONE,
 } from '../utils/whatsapp';
@@ -84,10 +85,10 @@ export function SiteVisitSection({
   };
 
   return (
-    <section id="visit" className="mx-auto max-w-[1200px] px-6 py-20 lg:px-8 scroll-mt-16">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+    <section id="visit" className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20 scroll-mt-16">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-5">
-          <h2 className="text-3xl font-semibold tracking-tight text-[#181A1F] text-balance">
+          <h2 className="text-2xl font-semibold tracking-tight text-[#181A1F] text-balance sm:text-3xl">
             Schedule a Private Site Walk
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#575B64]">
@@ -107,15 +108,22 @@ export function SiteVisitSection({
               <dt className="font-semibold text-[#181A1F]">Survey &amp; Title Inquiries</dt>
               <dd className="mt-0.5 text-[#575B64]">{estateMeta.contactEmail}</dd>
             </div>
-            <div className="pt-2">
+            <div className="grid grid-cols-1 gap-2.5 pt-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
+              <a
+                href={buildPhoneCallUrl()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-[#1B4332] bg-white px-4 py-2.5 text-xs font-semibold text-[#1B4332] shadow-xs transition-colors hover:bg-[#F1F6F3] sm:w-auto"
+              >
+                <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Call · {WHATSAPP_DISPLAY_PHONE}</span>
+              </a>
               <a
                 href={buildWhatsAppUrl(buildGeneralWhatsAppMessage(estateMeta.brand))}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md bg-[#1E8E4E] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#17733F]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1E8E4E] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#17733F] sm:w-auto"
               >
                 <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                <span>WhatsApp Enquiries · {WHATSAPP_DISPLAY_PHONE}</span>
+                <span>WhatsApp · {WHATSAPP_DISPLAY_PHONE}</span>
               </a>
             </div>
           </dl>
@@ -144,9 +152,9 @@ export function SiteVisitSection({
         </div>
 
         <div className="lg:col-span-7">
-          <div className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-6 sm:p-8">
+          <div className="rounded-lg border border-[#D8D3C9] bg-[#FAF9F6] p-4 sm:p-8">
             {submittedRef ? (
-              <div className="py-8" role="status">
+              <div className="py-6 sm:py-8" role="status">
                 <CheckCircle2 className="h-9 w-9 text-[#1B4332]" aria-hidden="true" />
                 <h3 className="mt-4 text-xl font-semibold text-[#181A1F]">
                   Visit Request Recorded
@@ -157,14 +165,21 @@ export function SiteVisitSection({
                   <span className="font-mono tabular-nums">{submittedRef.preferredDate}</span> has been submitted securely under reference{' '}
                   <span className="font-mono font-semibold text-[#1B4332]">{submittedRef.id}</span>.
                 </p>
-                <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                  <a
+                    href={buildPhoneCallUrl()}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-[#1B4332] bg-white px-4 py-2.5 text-xs font-medium text-[#1B4332] transition-colors hover:bg-[#F1F6F3] sm:w-auto sm:py-2"
+                  >
+                    <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Call {WHATSAPP_DISPLAY_PHONE}</span>
+                  </a>
                   <a
                     href={buildWhatsAppUrl(
                       `Hello ${estateMeta.brand}, I just submitted visit request ${submittedRef.id} for Plot ${submittedRef.plotId} on ${submittedRef.preferredDate} (${submittedRef.fullName}).`,
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-md bg-[#1E8E4E] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#17733F]"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1E8E4E] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#17733F] sm:w-auto sm:py-2"
                   >
                     <WhatsAppIcon className="h-4 w-4 shrink-0" />
                     <span>Follow up on WhatsApp</span>
@@ -172,7 +187,7 @@ export function SiteVisitSection({
                   <button
                     type="button"
                     onClick={() => setSubmittedRef(null)}
-                    className="rounded-md border border-[#D4CFC5] bg-white px-4 py-2 text-xs font-medium text-[#181A1F] hover:bg-[#F2F0EB]"
+                    className="w-full rounded-md border border-[#D4CFC5] bg-white px-4 py-2.5 text-xs font-medium text-[#181A1F] hover:bg-[#F2F0EB] sm:w-auto sm:py-2"
                   >
                     Submit Another Request
                   </button>

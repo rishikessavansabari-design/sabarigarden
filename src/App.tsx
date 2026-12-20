@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, EyeOff, FileText, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, EyeOff, FileText, Menu, Phone, X } from 'lucide-react';
 import {
   DEFAULT_ROADS,
   ESTATE_META as DEFAULT_ESTATE_META,
@@ -49,6 +49,7 @@ import { DeveloperPortal } from './components/developer/DeveloperPortal';
 import { WhatsAppIcon } from './components/WhatsAppIcon';
 import {
   buildGeneralWhatsAppMessage,
+  buildPhoneCallUrl,
   buildWhatsAppUrl,
   WHATSAPP_RAW_NUMBER,
 } from './utils/whatsapp';
@@ -141,7 +142,19 @@ export default function App() {
   const [inquiries, setInquiries] = useState<InquiryRecord[]>(() => readStoredInquiries());
   const [compareOpen, setCompareOpen] = useState(false);
   const [brochureOpen, setBrochureOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileRoadsOpen, setMobileRoadsOpen] = useState(false);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [prefilledPlotId, setPrefilledPlotId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolledPastHero(window.scrollY > 360);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Hash/pathname routing listener for #developer website view
   useEffect(() => {
@@ -165,23 +178,19 @@ export default function App() {
           fetchPublicRoads(),
         ]);
         if (!active) return;
-        if (remotePlots.length > 0) {
-          const isLegacyStarter = remotePlots.every((p) => LEGACY_STARTER_PLOT_IDS.has(p.id));
-          if (!isLegacyStarter) {
-            setPlots(remotePlots);
-            setIsCloudSeeded(true);
-            if (remoteMeta) {
-              setEstateMeta(remoteMeta);
-              setUnit(remoteMeta.defaultUnit);
-            }
+        const activeRemotePlots = remotePlots.filter((p) => !LEGACY_STARTER_PLOT_IDS.has(p.id));
+        if (activeRemotePlots.length > 0) {
+          setPlots(activeRemotePlots);
+          setIsCloudSeeded(true);
+          if (remoteMeta) {
+            setEstateMeta(remoteMeta);
+            setUnit(remoteMeta.defaultUnit);
           }
         }
-        if (remoteRoads.length > 0) {
-          const isLegacyRoads = remoteRoads.every((r) => LEGACY_STARTER_ROAD_IDS.has(r.id));
-          if (!isLegacyRoads) {
-            setRoads(remoteRoads);
-            setIsRoadsSeeded(true);
-          }
+        const activeRemoteRoads = remoteRoads.filter((r) => !LEGACY_STARTER_ROAD_IDS.has(r.id));
+        if (activeRemoteRoads.length > 0) {
+          setRoads(activeRemoteRoads);
+          setIsRoadsSeeded(true);
         }
       } catch {
         // Keep starter defaults when offline or before cloud seeding
@@ -247,7 +256,8 @@ export default function App() {
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT');
       if (e.key === 'Escape') {
-        if (brochureOpen) setBrochureOpen(false);
+        if (mobileMenuOpen) setMobileMenuOpen(false);
+        else if (brochureOpen) setBrochureOpen(false);
         else if (compareOpen) setCompareOpen(false);
         else if (selectedPlotId) setSelectedPlotId(null);
       } else if (!inField && (e.key === 'h' || e.key === 'H')) {
@@ -256,7 +266,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [brochureOpen, compareOpen, selectedPlotId, devView]);
+  }, [mobileMenuOpen, brochureOpen, compareOpen, selectedPlotId, devView]);
 
   const summary = useMemo(() => getMasterplanSummary(plots), [plots]);
   const roadSummary = useMemo(() => getRoadSummary(roads), [roads]);
@@ -385,87 +395,148 @@ export default function App() {
     statusFilter !== 'all' || facingFilter !== 'all' || cornerOnly || effectiveBudget < priceBounds.max;
 
   return (
-    <div className="min-h-screen bg-[#F4F2EE] text-[#181A1F]">
-      {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-8 border-b border-[#DCD7CD] bg-[#FAF9F6] px-6 lg:px-8">
-        <a
-          href="#masterplan"
-          className="font-display text-lg font-bold tracking-tight text-[#181A1F] whitespace-nowrap shrink-0"
-        >
-          {estateMeta.brand}
-        </a>
-
-        <nav className="hidden items-center gap-6 text-sm font-medium text-[#545861] md:flex" aria-label="Primary navigation">
-          <a href="#masterplan" className="transition-colors hover:text-[#181A1F] whitespace-nowrap shrink-0">
-            3D Masterplan
-          </a>
-          <a href="#ledger" className="transition-colors hover:text-[#181A1F] whitespace-nowrap shrink-0">
-            Plot Ledger
-          </a>
-          <a href="#specifications" className="transition-colors hover:text-[#181A1F] whitespace-nowrap shrink-0">
-            Specifications
-          </a>
-          <a href="#visit" className="transition-colors hover:text-[#181A1F] whitespace-nowrap shrink-0">
-            Site Visit
-          </a>
-        </nav>
-
-        <div className="flex items-center gap-2 shrink-0">
+    <div className="min-h-screen overflow-x-clip bg-[#F4F2EE] text-[#181A1F]">
+      {/* Strict 3-Zone Top Bar Contract with responsive mobile navigation drawer */}
+      <header className="sticky top-0 z-40 border-b border-[#DCD7CD] bg-[#FAF9F6]">
+        <div className="flex h-16 items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6 lg:px-8">
           <a
-            href={buildWhatsAppUrl(buildGeneralWhatsAppMessage(estateMeta.brand))}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Enquire on WhatsApp at ${WHATSAPP_RAW_NUMBER}`}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1E8E4E] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#17733F] whitespace-nowrap shrink-0"
+            href="#masterplan"
+            className="font-display text-base font-bold tracking-tight text-[#181A1F] truncate sm:text-lg whitespace-nowrap shrink-0"
           >
-            <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">WhatsApp</span>
+            {estateMeta.brand}
           </a>
-          <a
-            href="#visit"
-            className="rounded-md bg-[#1B4332] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#143426] whitespace-nowrap shrink-0"
-          >
-            Schedule Visit
-          </a>
+
+          <nav className="hidden items-center gap-3.5 text-xs font-medium text-[#545861] md:flex lg:gap-6 lg:text-sm" aria-label="Primary navigation">
+            <a href="#masterplan" className="transition-colors hover:text-[#181A1F] whitespace-nowrap shrink-0">
+              3D Masterplan
+            </a>
+            <a href="#ledger" className="transition-colors hover:text-[#181A1F] whitespace-nowrap shrink-0">
+              Plot Ledger
+            </a>
+            <a href="#specifications" className="transition-colors hover:text-[#181A1F] whitespace-nowrap shrink-0">
+              Specifications
+            </a>
+            <a href="#visit" className="transition-colors hover:text-[#181A1F] whitespace-nowrap shrink-0">
+              Site Visit
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <a
+              href={buildPhoneCallUrl()}
+              aria-label={`Call ${WHATSAPP_RAW_NUMBER} for enquiries`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#1B4332] bg-white text-xs font-medium text-[#1B4332] transition-colors hover:bg-[#F1F6F3] whitespace-nowrap shrink-0 lg:h-auto lg:w-auto lg:gap-1.5 lg:px-3 lg:py-2"
+            >
+              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden lg:inline">Call</span>
+            </a>
+            <a
+              href={buildWhatsAppUrl(buildGeneralWhatsAppMessage(estateMeta.brand))}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Enquire on WhatsApp at ${WHATSAPP_RAW_NUMBER}`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#1E8E4E] text-xs font-medium text-white transition-colors hover:bg-[#17733F] whitespace-nowrap shrink-0 lg:h-auto lg:w-auto lg:gap-1.5 lg:px-3 lg:py-2"
+            >
+              <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden lg:inline">WhatsApp</span>
+            </a>
+            <a
+              href="#visit"
+              className="inline-flex h-9 items-center justify-center rounded-md bg-[#1B4332] px-2.5 text-xs font-medium text-white transition-colors hover:bg-[#143426] whitespace-nowrap shrink-0 sm:h-auto sm:px-3.5 sm:py-2 lg:px-4"
+            >
+              <span className="hidden sm:inline">Schedule Visit</span>
+              <span className="sm:hidden">Visit</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#D4CFC5] bg-white text-[#181A1F] transition-colors hover:bg-[#EFECE6] md:hidden"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile navigation drawer */}
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Mobile navigation"
+            className="border-t border-[#E4E0D7] bg-[#FAF9F6] px-4 py-3 md:hidden"
+          >
+            <div className="flex flex-col gap-1 text-sm font-medium text-[#373B42]">
+              {[
+                ['#masterplan', '3D Masterplan'],
+                ['#ledger', 'Plot Ledger'],
+                ['#specifications', 'Specifications'],
+                ['#visit', 'Site Visit'],
+              ].map(([href, label]) => (
+                <a
+                  key={href}
+                  href={href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-md px-3 py-2.5 transition-colors hover:bg-[#EFECE6] hover:text-[#181A1F]"
+                >
+                  {label}
+                </a>
+              ))}
+              <div className="my-1 border-t border-[#E4E0D7]" />
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigateToDeveloper();
+                }}
+                className="rounded-md px-3 py-2.5 text-left text-xs font-semibold text-[#1B4332] hover:bg-[#EFECE6]"
+              >
+                Developer Login
+              </button>
+            </div>
+          </nav>
+        )}
       </header>
 
       <main>
         {/* Promoter Summary Band (inspired by reference layout) */}
         <section className="bg-[#1B4332] text-[#FAF9F6]" aria-label="Layout overview">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-6 py-4 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-            <div>
-              <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-3 py-3.5 sm:gap-4 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div className="min-w-0">
+              <h1 className="font-display text-lg font-bold tracking-tight sm:text-2xl">
                 {estateMeta.project}
               </h1>
-              <p className="mt-0.5 text-xs text-[#D1DFD6]">
+              <p className="mt-0.5 text-[11px] text-[#D1DFD6] sm:text-xs">
                 {estateMeta.location} · {estateMeta.totalSiteAcres} Acres · {roadSummary.count} surveyed roads
               </p>
             </div>
-            <div className="grid grid-cols-4 gap-2 sm:flex sm:items-center sm:gap-2.5">
-              <div className="rounded-md border border-white/15 bg-white/10 px-3 py-2 text-center sm:min-w-[88px] sm:text-left">
-                <p className="font-mono text-lg font-semibold leading-none tabular-nums">
+            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:gap-2.5">
+              <div className="rounded-md border border-white/15 bg-white/10 px-2 py-2 text-center sm:min-w-[88px] sm:px-3 sm:text-left">
+                <p className="font-mono text-base font-semibold leading-none tabular-nums sm:text-lg">
                   {summary.totalPlots}
                 </p>
-                <p className="mt-1 text-[10px] uppercase tracking-wider text-[#D1DFD6]">Total</p>
+                <p className="mt-1 text-[9px] uppercase tracking-wider text-[#D1DFD6] sm:text-[10px]">Total</p>
               </div>
-              <div className="rounded-md border border-white/15 bg-white/10 px-3 py-2 text-center sm:min-w-[88px] sm:text-left">
-                <p className="font-mono text-lg font-semibold leading-none tabular-nums text-[#8FE0B0]">
+              <div className="rounded-md border border-white/15 bg-white/10 px-2 py-2 text-center sm:min-w-[88px] sm:px-3 sm:text-left">
+                <p className="font-mono text-base font-semibold leading-none tabular-nums text-[#8FE0B0] sm:text-lg">
                   {summary.availableCount}
                 </p>
-                <p className="mt-1 text-[10px] uppercase tracking-wider text-[#D1DFD6]">Available</p>
+                <p className="mt-1 text-[9px] uppercase tracking-wider text-[#D1DFD6] sm:text-[10px]">Available</p>
               </div>
-              <div className="rounded-md border border-white/15 bg-white/10 px-3 py-2 text-center sm:min-w-[88px] sm:text-left">
-                <p className="font-mono text-lg font-semibold leading-none tabular-nums text-[#F2CA7B]">
+              <div className="rounded-md border border-white/15 bg-white/10 px-2 py-2 text-center sm:min-w-[88px] sm:px-3 sm:text-left">
+                <p className="font-mono text-base font-semibold leading-none tabular-nums text-[#F2CA7B] sm:text-lg">
                   {summary.reservedCount}
                 </p>
-                <p className="mt-1 text-[10px] uppercase tracking-wider text-[#D1DFD6]">Reserved</p>
+                <p className="mt-1 text-[9px] uppercase tracking-wider text-[#D1DFD6] sm:text-[10px]">Reserved</p>
               </div>
-              <div className="rounded-md border border-white/15 bg-white/10 px-3 py-2 text-center sm:min-w-[88px] sm:text-left">
-                <p className="font-mono text-lg font-semibold leading-none tabular-nums text-[#D4D9DC]">
+              <div className="rounded-md border border-white/15 bg-white/10 px-2 py-2 text-center sm:min-w-[88px] sm:px-3 sm:text-left">
+                <p className="font-mono text-base font-semibold leading-none tabular-nums text-[#D4D9DC] sm:text-lg">
                   {summary.soldCount}
                 </p>
-                <p className="mt-1 text-[10px] uppercase tracking-wider text-[#D1DFD6]">Sold</p>
+                <p className="mt-1 text-[9px] uppercase tracking-wider text-[#D1DFD6] sm:text-[10px]">Sold</p>
               </div>
             </div>
           </div>
@@ -473,14 +544,14 @@ export default function App() {
 
         {/* Buyer Filter Strip (Facing, Corner, INR Budget ceiling) */}
         <div className="border-b border-[#DCD7CD] bg-[#FAF9F6]">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-6 py-2.5 text-xs lg:px-8">
-            <div className="flex items-center gap-0.5 rounded-md bg-[#ECEAE4] p-0.5" role="group" aria-label="Quick status filter">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-3 py-2.5 text-xs sm:gap-3 sm:px-6 lg:px-8">
+            <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-md bg-[#ECEAE4] p-0.5" role="group" aria-label="Quick status filter">
               {(['all', 'available', 'reserved', 'sold'] as const).map((status) => (
                 <button
                   key={status}
                   type="button"
                   onClick={() => setStatusFilter(status)}
-                  className={`rounded px-2.5 py-1 text-[11px] font-medium capitalize transition-colors whitespace-nowrap ${
+                  className={`rounded px-2 py-1 text-[11px] font-medium capitalize transition-colors whitespace-nowrap sm:px-2.5 ${
                     statusFilter === status
                       ? 'bg-white text-[#181A1F] shadow-xs'
                       : 'text-[#575B64] hover:text-[#181A1F]'
@@ -495,7 +566,7 @@ export default function App() {
               aria-label="Filter by facing direction"
               value={facingFilter}
               onChange={(e) => setFacingFilter(e.target.value)}
-              className="rounded-md border border-[#D4CFC5] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181A1F]"
+              className="rounded-md border border-[#D4CFC5] bg-white px-2 py-1.5 text-[11px] font-medium text-[#181A1F] sm:px-2.5"
             >
               <option value="all">All Facings</option>
               <option value="north">North Facing</option>
@@ -508,7 +579,7 @@ export default function App() {
               type="button"
               aria-pressed={cornerOnly}
               onClick={() => setCornerOnly((prev) => !prev)}
-              className={`rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+              className={`rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap sm:px-2.5 ${
                 cornerOnly
                   ? 'border-[#1B4332] bg-[#1B4332] text-white'
                   : 'border-[#D4CFC5] bg-white text-[#373B42] hover:bg-[#F2F0EB]'
@@ -517,7 +588,7 @@ export default function App() {
               Corner Plots
             </button>
 
-            <label className="flex w-full items-center gap-2.5 text-[11px] text-[#4F535C] sm:ml-auto sm:w-auto">
+            <label className="flex w-full items-center gap-2 text-[11px] text-[#4F535C] sm:ml-auto sm:w-auto sm:gap-2.5">
               <span className="font-medium whitespace-nowrap">Budget</span>
               <input
                 type="range"
@@ -530,9 +601,9 @@ export default function App() {
                   const val = Number(e.target.value);
                   setMaxBudget(val >= priceBounds.max ? null : val);
                 }}
-                className="flex-1 accent-[#1B4332] sm:w-36 sm:flex-none"
+                className="min-w-0 flex-1 accent-[#1B4332] sm:w-36 sm:flex-none"
               />
-              <span className="min-w-[82px] text-right font-mono font-semibold tabular-nums text-[#181A1F] whitespace-nowrap">
+              <span className="min-w-[78px] text-right font-mono font-semibold tabular-nums text-[#181A1F] whitespace-nowrap sm:min-w-[82px]">
                 up to {formatCompactINR(effectiveBudget)}
               </span>
             </label>
@@ -561,7 +632,7 @@ export default function App() {
           aria-label="Interactive 3D Estate Masterplan"
         >
           {/* Left: 3D Masterplan Canvas */}
-          <div className="relative h-[62vh] min-h-[480px] max-h-[720px] w-full overflow-hidden lg:h-[calc(100vh-12.5rem)] lg:min-h-[560px]">
+          <div className="relative h-[56vh] min-h-[410px] max-h-[560px] w-full overflow-hidden sm:h-[62vh] sm:min-h-[480px] sm:max-h-[720px] lg:h-[calc(100vh-12rem)] lg:min-h-[480px] lg:max-h-[760px]">
             <Masterplan3D
               plots={plots}
               roads={roads}
@@ -583,58 +654,63 @@ export default function App() {
               }}
             />
 
-            {/* Minimal Top-Left Legend Plaque (solid rgba, no backdrop-blur over WebGL) */}
-            <div className="pointer-events-none absolute left-4 top-4 z-20 rounded-md border border-[#D4CFC5] bg-[rgba(250,249,246,0.95)] px-3.5 py-2.5 shadow-sm">
-              <p className="text-[11px] font-medium text-[#373B42]">
-                {estateMeta.heroSubtitle}
-              </p>
-              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-[#4E525B]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#3F835E]" aria-hidden="true" />
-                  <span>Available</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#C99242]" aria-hidden="true" />
-                  <span>Reserved</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#8F969E]" aria-hidden="true" />
-                  <span>Sold</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#6F4282]" aria-hidden="true" />
-                  <span>Shop</span>
-                </span>
+            {/* Responsive Top Overlay Row (prevents Legend & Official Layout colliding on narrow phones) */}
+            <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-20 flex flex-wrap items-start justify-between gap-2 sm:inset-x-4 sm:top-4">
+              {/* Minimal Top-Left Legend Plaque (solid rgba, no backdrop-blur over WebGL) */}
+              <div className="rounded-md border border-[#D4CFC5] bg-[rgba(250,249,246,0.95)] px-2.5 py-1.5 shadow-sm sm:px-3.5 sm:py-2.5">
+                <p className="hidden text-[11px] font-medium text-[#373B42] sm:block">
+                  {estateMeta.heroSubtitle}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-[#4E525B] sm:mt-1.5 sm:gap-3 sm:text-[11px]">
+                  <span className="inline-flex items-center gap-1 sm:gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-[2px] bg-[#3F835E] sm:h-2.5 sm:w-2.5" aria-hidden="true" />
+                    <span>Available</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 sm:gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-[2px] bg-[#C99242] sm:h-2.5 sm:w-2.5" aria-hidden="true" />
+                    <span>Reserved</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 sm:gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-[2px] bg-[#8F969E] sm:h-2.5 sm:w-2.5" aria-hidden="true" />
+                    <span>Sold</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 sm:gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-[2px] bg-[#6F4282] sm:h-2.5 sm:w-2.5" aria-hidden="true" />
+                    <span>Shop</span>
+                  </span>
+                </div>
               </div>
-            </div>
 
-            {/* Top-right Official Brochure & optional Reference Sketch toggle */}
-            <div className="absolute right-4 top-4 z-20 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setBrochureOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D4CFC5] bg-[rgba(250,249,246,0.95)] px-3 py-2 text-[11px] font-medium text-[#181A1F] shadow-sm hover:bg-white"
-              >
-                <FileText className="h-3.5 w-3.5 text-[#1B4332]" aria-hidden="true" />
-                <span>Official Layout</span>
-              </button>
-              {sketchOverlay && (
+              {/* Top-right Official Brochure & optional Reference Sketch toggle */}
+              <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setSketchOverlay((prev) => (prev ? { ...prev, visible: !prev.visible } : null))
-                  }
-                  aria-pressed={sketchOverlay.visible}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D4CFC5] bg-[rgba(250,249,246,0.95)] px-3 py-2 text-[11px] font-medium text-[#181A1F] shadow-sm hover:bg-white"
+                  onClick={() => setBrochureOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D4CFC5] bg-[rgba(250,249,246,0.95)] px-2.5 py-1.5 text-[10px] font-medium text-[#181A1F] shadow-sm hover:bg-white whitespace-nowrap sm:px-3 sm:py-2 sm:text-[11px]"
                 >
-                  {sketchOverlay.visible ? (
-                    <Eye className="h-3.5 w-3.5 text-[#1B4332]" aria-hidden="true" />
-                  ) : (
-                    <EyeOff className="h-3.5 w-3.5 text-[#666B73]" aria-hidden="true" />
-                  )}
-                  <span>Reference Sketch</span>
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" aria-hidden="true" />
+                  <span className="sm:hidden">Layout</span>
+                  <span className="hidden sm:inline">Official Layout</span>
                 </button>
-              )}
+                {sketchOverlay && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSketchOverlay((prev) => (prev ? { ...prev, visible: !prev.visible } : null))
+                    }
+                    aria-pressed={sketchOverlay.visible}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D4CFC5] bg-[rgba(250,249,246,0.95)] px-2.5 py-1.5 text-[10px] font-medium text-[#181A1F] shadow-sm hover:bg-white whitespace-nowrap sm:px-3 sm:py-2 sm:text-[11px]"
+                  >
+                    {sketchOverlay.visible ? (
+                      <Eye className="h-3.5 w-3.5 shrink-0 text-[#1B4332]" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="h-3.5 w-3.5 shrink-0 text-[#666B73]" aria-hidden="true" />
+                    )}
+                    <span className="sm:hidden">Sketch</span>
+                    <span className="hidden sm:inline">Reference Sketch</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Unified Collapsible Bottom Control Dock */}
@@ -658,7 +734,7 @@ export default function App() {
               hasSelectedPlot={selectedPlot !== null}
             />
 
-            {/* Mobile slide-over Plot Inspector when a plot is selected on <lg */}
+            {/* Mobile bottom-sheet Plot Inspector when a plot is selected on <lg */}
             {selectedPlot && (
               <div className="lg:hidden">
                 <PlotInspector
@@ -678,8 +754,100 @@ export default function App() {
             )}
           </div>
 
+          {/* Mobile & Tablet Quick Plot Select + Road Measurements Strip (<lg) */}
+          <div className="border-t border-[#D6D1C7] bg-[#FAF9F6] px-3 py-3 sm:px-6 lg:hidden">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-semibold text-[#181A1F]">
+                  Quick Select Plot ({matchingPlots.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowDimensions((prev) => !prev)}
+                  className="text-[11px] font-medium text-[#1B4332] hover:underline"
+                >
+                  {showDimensions ? 'Hide sizes' : '3D sizes'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileRoadsOpen((prev) => !prev)}
+                aria-expanded={mobileRoadsOpen}
+                className="inline-flex items-center gap-1 rounded-md border border-[#D4CFC5] bg-white px-2.5 py-1 text-[11px] font-medium text-[#373B42]"
+              >
+                <span>Roads ({roads.length})</span>
+                {mobileRoadsOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-1">
+              {matchingPlots.map((p) => {
+                const dotClass =
+                  p.status === 'available'
+                    ? 'bg-[#3F835E]'
+                    : p.status === 'reserved'
+                      ? 'bg-[#C99242]'
+                      : 'bg-[#8F969E]';
+                const isSelected = p.id === selectedPlotId;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPlotId(p.id);
+                      setCameraPreset('focus');
+                      setCameraCommandSeq((n) => n + 1);
+                    }}
+                    className={`flex shrink-0 flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${
+                      isSelected
+                        ? 'border-[#1B4332] bg-[#E5ECE6]'
+                        : 'border-[#DCD7CD] bg-white hover:border-[#1B4332]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-xs font-semibold text-[#181A1F]">
+                        {p.isCommercial ? `S-${p.id}` : p.id}
+                      </span>
+                      <span
+                        className={`h-2 w-2 rounded-[2px] ${
+                          p.isCommercial && p.status === 'available' ? 'bg-[#6F4282]' : dotClass
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <span className="font-mono text-[10px] tabular-nums text-[#5E626B]">
+                      {formatCompactINR(getPlotPricing(p).totalPrice)}
+                    </span>
+                  </button>
+                );
+              })}
+              {matchingPlots.length === 0 && (
+                <p className="py-2 text-xs text-[#575B64]">No plots match active filters.</p>
+              )}
+            </div>
+
+            {mobileRoadsOpen && (
+              <div className="mt-2.5 border-t border-[#E4E0D7] pt-2.5">
+                <ul className="divide-y divide-[#EAE6DE] text-[11px]">
+                  {roads.map((road) => (
+                    <li key={road.id} className="flex items-center justify-between gap-2 py-1.5">
+                      <span className="truncate font-medium text-[#373B42]">{road.name}</span>
+                      <span className="shrink-0 font-mono tabular-nums text-[#1B4332]">
+                        {formatLength(road.widthFt, unit, 0)} × {formatLength(road.lengthFt, unit, 0)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
           {/* Right Desktop Rail: Plot Quick-Select + Live Road Measurements OR Docked Plot Inspector */}
-          <div className="hidden h-[calc(100vh-12.5rem)] min-h-[560px] max-h-[720px] flex-col border-l border-[#D6D1C7] bg-[#FAF9F6] lg:flex">
+          <div className="hidden h-[calc(100vh-12rem)] min-h-[480px] max-h-[760px] flex-col border-l border-[#D6D1C7] bg-[#FAF9F6] lg:flex">
             {selectedPlot ? (
               <PlotInspector
                 docked
@@ -717,7 +885,7 @@ export default function App() {
                       Show 3D sizes
                     </button>
                   </div>
-                  <div className="mt-2.5 grid max-h-[296px] grid-cols-3 gap-1.5 overflow-y-auto pr-1">
+                  <div className="mt-2.5 grid max-h-[236px] grid-cols-3 gap-1.5 overflow-y-auto pr-1">
                     {matchingPlots.map((p) => {
                       const dotClass =
                         p.status === 'available'
@@ -762,7 +930,7 @@ export default function App() {
                 </div>
 
                 {/* Live Road Measurements snapshot directly in the right panel */}
-                <div className="mt-6 border-t border-[#E4E0D7] pt-4">
+                <div className="mt-4 border-t border-[#E4E0D7] pt-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-semibold text-[#181A1F]">
                       Road Measurements
@@ -795,42 +963,42 @@ export default function App() {
 
         {/* Full-Width Masterplan Summary Metrics Strip */}
         <section className="border-b border-[#DFDBD2] bg-[#FAF9F6]" aria-label="Estate key metrics">
-          <div className="mx-auto grid max-w-[1200px] grid-cols-2 divide-y divide-[#E6E2D9] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="px-6 py-6 lg:px-8">
-              <p className="text-xs text-[#5E626B]">Available / Total Plots</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#181A1F]">
+          <div className="mx-auto grid max-w-[1200px] grid-cols-2 gap-px bg-[#E6E2D9] sm:grid-cols-4">
+            <div className="bg-[#FAF9F6] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+              <p className="text-[11px] text-[#5E626B] sm:text-xs">Available / Total Plots</p>
+              <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#181A1F] sm:text-2xl">
                 {summary.availableCount} / {summary.totalPlots}
               </p>
             </div>
-            <div className="px-6 py-6 lg:px-8">
-              <p className="text-xs text-[#5E626B]">Parcel Size Range</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#181A1F]">
+            <div className="bg-[#FAF9F6] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+              <p className="text-[11px] text-[#5E626B] sm:text-xs">Parcel Size Range</p>
+              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#181A1F] sm:text-2xl">
                 {formatArea(summary.minAreaSqFt, unit)}
               </p>
-              <p className="text-[11px] font-mono tabular-nums text-[#6B7079]">
+              <p className="text-[10px] font-mono tabular-nums text-[#6B7079] sm:text-[11px]">
                 Up to {formatArea(summary.maxAreaSqFt, unit)}
               </p>
             </div>
-            <div className="px-6 py-6 lg:px-8">
-              <p className="text-xs text-[#5E626B]">Road Widths &amp; Length</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#181A1F]">
+            <div className="bg-[#FAF9F6] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+              <p className="text-[11px] text-[#5E626B] sm:text-xs">Road Widths &amp; Length</p>
+              <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#181A1F] sm:text-2xl">
                 {roadSummary.count === 0
                   ? '—'
                   : roadSummary.minWidthFt === roadSummary.maxWidthFt
                     ? formatLength(roadSummary.minWidthFt, unit, 0)
                     : `${formatLength(roadSummary.minWidthFt, unit, 0)}–${formatLength(roadSummary.maxWidthFt, unit, 0)}`}
               </p>
-              <p className="text-[11px] font-mono tabular-nums text-[#6B7079]">
+              <p className="text-[10px] font-mono tabular-nums text-[#6B7079] sm:text-[11px]">
                 {formatLength(roadSummary.totalLengthFt, unit, 0)} across {roadSummary.count} roads
               </p>
             </div>
-            <div className="px-6 py-6 lg:px-8">
-              <p className="text-xs text-[#5E626B]">Starting Price</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#1B4332]">
+            <div className="bg-[#FAF9F6] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+              <p className="text-[11px] text-[#5E626B] sm:text-xs">Starting Price</p>
+              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#1B4332] sm:text-2xl">
                 {formatCurrency(summary.startingPrice)}
               </p>
-              <p className="text-[11px] text-[#6B7079]">
-                Approx. {formatCompactINR(summary.startingPrice)} · {PARK_AREA_SQM} sq.m OSR Park
+              <p className="text-[10px] text-[#6B7079] sm:text-[11px]">
+                Approx. {formatCompactINR(summary.startingPrice)} · {PARK_AREA_SQM} sq.m Park
               </p>
             </div>
           </div>
@@ -865,18 +1033,25 @@ export default function App() {
         />
       </main>
 
-      <footer className="border-t border-[#DCD7CD] bg-[#FAF9F6] py-10">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-6 pr-20 text-xs text-[#5E626B] sm:flex-row sm:items-center lg:px-8 lg:pr-24">
+      <footer className="border-t border-[#DCD7CD] bg-[#FAF9F6] py-8 pb-24 sm:py-10">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-4 text-xs text-[#5E626B] sm:flex-row sm:items-center sm:px-6 sm:pr-28 lg:px-8 lg:pr-32">
           <div className="shrink-0">
             <span className="font-display font-semibold text-[#181A1F]">{estateMeta.brand}</span>
             <span aria-hidden="true" className="mx-2">·</span>
             <span>DTCP {DTCP_APPROVAL_NO} · RERA Approved</span>
           </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
             <a href="#masterplan" className="whitespace-nowrap hover:text-[#181A1F]">3D Masterplan</a>
             <a href="#ledger" className="whitespace-nowrap hover:text-[#181A1F]">Plot Ledger</a>
             <a href="#specifications" className="whitespace-nowrap hover:text-[#181A1F]">Specifications</a>
             <a href="#visit" className="whitespace-nowrap hover:text-[#181A1F]">Site Visit</a>
+            <a
+              href={buildPhoneCallUrl()}
+              className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[#1B4332] hover:underline"
+            >
+              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Call ({WHATSAPP_RAW_NUMBER})</span>
+            </a>
             <a
               href={buildWhatsAppUrl(buildGeneralWhatsAppMessage(estateMeta.brand))}
               target="_blank"
@@ -915,19 +1090,19 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label={`Official ${estateMeta.brand} DTCP ${DTCP_APPROVAL_NO} layout sketch`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 sm:p-4"
           onClick={() => setBrochureOpen(false)}
         >
           <div
             className="relative max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-lg bg-[#FAF9F6] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#DCD7CD] px-5 py-3">
-              <div>
-                <h2 className="text-sm font-semibold text-[#181A1F]">
+            <div className="flex items-start justify-between gap-2 border-b border-[#DCD7CD] px-3.5 py-2.5 sm:items-center sm:px-5 sm:py-3">
+              <div className="min-w-0">
+                <h2 className="text-xs font-semibold text-[#181A1F] sm:text-sm">
                   {estateMeta.brand} — Official DTCP Layout ({DTCP_APPROVAL_NO})
                 </h2>
-                <p className="text-[11px] text-[#5E626B]">
+                <p className="mt-0.5 text-[10px] text-[#5E626B] sm:text-[11px]">
                   96 residential plots + Shops A &amp; B · 33 ft tar roads · OSR Park {PARK_AREA_SQM} sq.m
                 </p>
               </div>
@@ -935,12 +1110,12 @@ export default function App() {
                 type="button"
                 aria-label="Close layout brochure"
                 onClick={() => setBrochureOpen(false)}
-                className="rounded-md p-2 text-[#575B64] hover:bg-[#ECE9E2] hover:text-[#181A1F]"
+                className="shrink-0 rounded-md p-2 text-[#575B64] hover:bg-[#ECE9E2] hover:text-[#181A1F]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <div className="max-h-[82vh] overflow-auto bg-white p-3">
+            <div className="max-h-[82vh] overflow-auto bg-white p-2 sm:p-3">
               <img
                 src={BROCHURE_IMAGE_PATH}
                 alt={`Official DTCP ${DTCP_APPROVAL_NO} layout sketch of ${estateMeta.brand}`}
@@ -950,18 +1125,32 @@ export default function App() {
           </div>
         </div>
       )}
-      {/* Dedicated Floating WhatsApp Enquiry Button (hidden while PlotInspector shows its plot-specific button) */}
+      {/* Dedicated Floating Call & WhatsApp Enquiry Buttons (hidden while PlotInspector is open, and tucked on mobile/tablet until scrolled past hero strip) */}
       {!selectedPlot && (
-        <a
-          href={buildWhatsAppUrl(buildGeneralWhatsAppMessage(estateMeta.brand))}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={`WhatsApp Enquiries (${WHATSAPP_RAW_NUMBER})`}
-          aria-label={`Chat on WhatsApp for enquiries (${WHATSAPP_RAW_NUMBER})`}
-          className="fixed bottom-5 right-5 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#1E8E4E] text-white shadow-lg transition-all hover:scale-105 hover:bg-[#17733F] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E8E4E]"
+        <div
+          className={`fixed bottom-4 right-4 z-40 flex-row items-center gap-2 ${
+            scrolledPastHero ? 'flex' : 'hidden lg:flex'
+          }`}
         >
-          <WhatsAppIcon className="h-6 w-6" />
-        </a>
+          <a
+            href={buildPhoneCallUrl()}
+            title={`Call for Enquiries (${WHATSAPP_RAW_NUMBER})`}
+            aria-label={`Call ${WHATSAPP_RAW_NUMBER} for enquiries`}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1B4332]/20 bg-[#1B4332] text-white shadow-lg transition-all hover:scale-105 hover:bg-[#143426] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+          >
+            <Phone className="h-5 w-5" aria-hidden="true" />
+          </a>
+          <a
+            href={buildWhatsAppUrl(buildGeneralWhatsAppMessage(estateMeta.brand))}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`WhatsApp Enquiries (${WHATSAPP_RAW_NUMBER})`}
+            aria-label={`Chat on WhatsApp for enquiries (${WHATSAPP_RAW_NUMBER})`}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#1E8E4E] text-white shadow-lg transition-all hover:scale-105 hover:bg-[#17733F] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E8E4E]"
+          >
+            <WhatsAppIcon className="h-5 w-5" />
+          </a>
+        </div>
       )}
     </div>
   );

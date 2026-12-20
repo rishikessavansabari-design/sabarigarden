@@ -43,9 +43,9 @@ export const SABARI_ROADS: RoadSegment[] = [
   {
     id: 'north-ew-road',
     name: '33 ft North Cross Road',
-    centerXFt: 25,
+    centerXFt: 29,
     centerZFt: -111, // Z in [-127.5, -94.5]
-    lengthFt: 590,   // X from -270 to +320
+    lengthFt: 602,   // X from -272 (Shop B) to +330 (Plot 3 / Main Entrance)
     widthFt: ROAD_W,
     orientation: 'east-west',
   },
@@ -61,9 +61,9 @@ export const SABARI_ROADS: RoadSegment[] = [
   {
     id: 'south-ew-road',
     name: '33 ft South Cross Road',
-    centerXFt: -33,
+    centerXFt: -26,
     centerZFt: 155,  // Z in [138.5, 171.5]
-    lengthFt: 472,   // X from -269 to +203
+    lengthFt: 458,   // X from -255 (Plot 50) to +203 (Plot 30/31)
     widthFt: ROAD_W,
     orientation: 'east-west',
   },
@@ -818,7 +818,13 @@ function buildSabariGardenPlots(): Plot[] {
       id: '18',
       block: 'East',
       phase: 'Phase I',
-      polygon: rectPoly(x7W, x7W + 37.55, Z_MID_RD_N - 50, Z_MID_RD_N),
+      polygon: [
+        [x7W, Z_MID_RD_N - 50],
+        [x7E, Z_MID_RD_N - 50],
+        [x7E, Z_NORTH_RD_S + 62],
+        [x7W + 37.75, Z_MID_RD_N],
+        [x7W, Z_MID_RD_N],
+      ],
       surveyAreaSqFt: 1877.46,
       frontageFt: 37.75,
       depthFt: 50,
@@ -1053,6 +1059,10 @@ function buildSabariGardenPlots(): Plot[] {
 }
 
 export const SABARI_PLOTS: Plot[] = buildSabariGardenPlots();
+
+export const SABARI_PLOTS_BY_ID: Readonly<Record<string, Plot>> = Object.fromEntries(
+  SABARI_PLOTS.map((p) => [p.id, p]),
+);
 
 export const SABARI_POLYGONS_BY_ID: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> =
   Object.fromEntries(

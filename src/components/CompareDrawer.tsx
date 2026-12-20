@@ -33,7 +33,7 @@ export function CompareDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Compare selected plots"
@@ -41,22 +41,22 @@ export function CompareDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[88vh] w-full max-w-4xl overflow-hidden rounded-lg border border-[#D4CFC5] bg-[#FAF9F6] shadow-2xl flex flex-col">
-        <div className="flex items-center justify-between border-b border-[#E5E1D8] px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[#181A1F]">
+      <div className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-lg border border-[#D4CFC5] bg-[#FAF9F6] shadow-2xl flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E1D8] px-4 py-3 sm:px-6 sm:py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-[#181A1F] sm:text-lg">
               Plot Comparison ({plots.length} of 3)
             </h2>
-            <p className="text-xs text-[#5E626B]">
+            <p className="text-[11px] text-[#5E626B] sm:text-xs">
               Side-by-side surveyed dimensions, setbacks, and pricing estimates
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {plots.length > 0 && (
               <button
                 type="button"
                 onClick={onClear}
-                className="rounded-md px-3 py-1.5 text-xs font-medium text-[#5E626B] hover:bg-[#ECEAE4] hover:text-[#181A1F]"
+                className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[#5E626B] hover:bg-[#ECEAE4] hover:text-[#181A1F] sm:px-3"
               >
                 Clear all
               </button>
@@ -72,7 +72,7 @@ export function CompareDrawer({
           </div>
         </div>
 
-        <div className="overflow-auto p-6">
+        <div className="overflow-auto p-3 sm:p-6">
           {plots.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-sm font-medium text-[#181A1F]">No plots selected for comparison</p>
@@ -81,10 +81,10 @@ export function CompareDrawer({
               </p>
             </div>
           ) : (
-            <table className="w-full min-w-[560px] border-collapse text-sm">
+            <table className="w-full min-w-[520px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-[#DFDBD2]">
-                  <th className="py-3 pr-4 text-left text-xs font-semibold text-[#5E626B] w-44">
+                  <th className="sticky left-0 z-10 min-w-[130px] bg-[#FAF9F6] py-3 pr-3 text-left text-xs font-semibold text-[#5E626B] sm:w-44 sm:pr-4">
                     Specification
                   </th>
                   {plots.map((plot) => (
@@ -165,7 +165,7 @@ export function CompareDrawer({
                   },
                 ].map((row) => (
                   <tr key={row.label}>
-                    <td className="py-3 pr-4 text-[#5E626B]">{row.label}</td>
+                    <td className="sticky left-0 z-10 bg-[#FAF9F6] py-3 pr-3 text-[#5E626B] sm:pr-4">{row.label}</td>
                     {plots.map((plot) => (
                       <td
                         key={plot.id}

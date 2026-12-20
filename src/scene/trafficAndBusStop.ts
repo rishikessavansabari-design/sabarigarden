@@ -23,7 +23,7 @@ export const MAIN_ROAD_POLYGON_FT: ReadonlyArray<readonly [number, number]> = [
   [264, -206],   // clears Plot 1 NE corner (258.5, -194.75)
   [301, -162],   // clears Plot 1/2 corner (292.98, -161.75)
   [321, -130],   // clears Plot 2 SE corner (312.73, -132.5)
-  [321, -93],    // layout entrance opening between Plot 2 and Plot 3 (Z in [-127.5, -94.5])
+  [335, -98],    // clears Plot 3 chamfer start (325, -94.5) at layout entrance
   [338, -88],    // clears Plot 3 NE corner (330, -89.5)
   [338, -48],    // clears Plot 3 SE corner (330, -48.5)
   [292, 6],      // sweeping smoothly west toward Plots 18 / 19
@@ -89,10 +89,10 @@ const BUS_ROUTE_FT: ReadonlyArray<readonly [number, number]> = [
 
 /** Entrance asphalt apron seamlessly joining Main Road to the 33 ft North Cross Road (between Plot 2 & Plot 3) */
 const ENTRANCE_APRON_FT: ReadonlyArray<readonly [number, number]> = [
-  [308, -127.5],
-  [360, -127.5],
-  [360, -94.5],
-  [308, -94.5],
+  [316, -127.5],
+  [372, -127.5],
+  [372, -94.5],
+  [316, -94.5],
 ];
 
 /** Paved connector footpath from Plot 31 / 33 ft South Cross Road east across to the zebra crosswalk */

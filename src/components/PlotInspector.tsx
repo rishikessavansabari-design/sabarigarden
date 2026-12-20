@@ -1,4 +1,4 @@
-import { Bookmark, GitCompareArrows, LocateFixed, X } from 'lucide-react';
+import { Bookmark, GitCompareArrows, LocateFixed, Phone, X } from 'lucide-react';
 import type { Plot, UnitSystem } from '../types/plot';
 import {
   formatArea,
@@ -14,7 +14,12 @@ import {
 } from '../utils/plotMath';
 import { PlotBlueprintSvg } from './PlotBlueprintSvg';
 import { WhatsAppIcon } from './WhatsAppIcon';
-import { buildPlotWhatsAppMessage, buildWhatsAppUrl } from '../utils/whatsapp';
+import {
+  buildPhoneCallUrl,
+  buildPlotWhatsAppMessage,
+  buildWhatsAppUrl,
+  WHATSAPP_RAW_NUMBER,
+} from '../utils/whatsapp';
 
 interface PlotInspectorProps {
   plot: Plot;
@@ -56,19 +61,27 @@ export function PlotInspector({
   const statusMeta = STATUS_META[plot.status];
   const perimeter = getPlotPerimeterFt(plot);
 
-  return (
+  const content = (
     <aside
       aria-label={`Details for Plot ${plot.id}`}
       className={
         docked
           ? 'flex h-full w-full flex-col bg-[#FAF9F6]'
-          : 'absolute right-0 top-0 bottom-0 z-30 flex w-full max-w-[380px] flex-col border-l border-[#D6D1C7] bg-[#FAF9F6] shadow-xl'
+          : 'flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-xl border-t border-[#D6D1C7] bg-[#FAF9F6] shadow-2xl'
       }
+      onClick={(e) => e.stopPropagation()}
     >
+      {/* Mobile bottom-sheet grab handle */}
+      {!docked && (
+        <div className="flex justify-center pt-2 pb-1" aria-hidden="true">
+          <span className="h-1 w-10 rounded-full bg-[#CFCAC0]" />
+        </div>
+      )}
+
       {/* Header */}
-      <div className="flex items-start justify-between border-b border-[#E5E1D8] px-5 py-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-[#575B64]">
+      <div className={`flex items-start justify-between border-b border-[#E5E1D8] px-4 sm:px-5 ${docked ? 'py-4' : 'py-3'}`}>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#575B64]">
             <span>{plot.block} Block</span>
             <span aria-hidden="true">·</span>
             <span>{plot.phase}</span>
@@ -77,7 +90,7 @@ export function PlotInspector({
               {statusMeta.label}
             </span>
           </div>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#181A1F]">
+          <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#181A1F] sm:text-2xl">
             {plot.isCommercial ? `Shop ${plot.id}` : `Plot ${plot.id}`}
           </h2>
         </div>
@@ -86,24 +99,24 @@ export function PlotInspector({
           type="button"
           onClick={onClose}
           aria-label="Close plot details"
-          className="rounded-md p-2 text-[#575B64] transition-colors hover:bg-[#ECE9E2] hover:text-[#181A1F]"
+          className="shrink-0 rounded-md p-2 text-[#575B64] transition-colors hover:bg-[#ECE9E2] hover:text-[#181A1F]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
       {/* Scrollable Inspector Body */}
-      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+      <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5">
         <p className="text-sm leading-relaxed text-[#4F535C]">{plot.description}</p>
 
         {/* Action row: Focus 3D, Save, Compare */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onFocusCamera}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[#D4CFC5] bg-white px-3 py-2 text-xs font-medium text-[#181A1F] transition-colors hover:bg-[#F2F0EB] whitespace-nowrap"
+            className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-[#D4CFC5] bg-white px-2 py-2 text-[11px] font-medium text-[#181A1F] transition-colors hover:bg-[#F2F0EB] whitespace-nowrap sm:gap-1.5 sm:px-3 sm:text-xs"
           >
-            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+            <LocateFixed className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Focus 3D</span>
           </button>
           <button
@@ -161,9 +174,9 @@ export function PlotInspector({
               ['Elevation / Stories', `${formatLength(plot.elevationFt, unit, 0)} · Up to ${plot.maxStories} levels`],
               ['Soil Classification', plot.soilType],
             ].map(([label, val]) => (
-              <div key={label} className="flex items-center justify-between py-2 gap-3">
-                <dt className="text-[#5E626B]">{label}</dt>
-                <dd className="font-mono font-medium tabular-nums text-[#181A1F] text-right">
+              <div key={label} className="flex items-start justify-between py-2 gap-3">
+                <dt className="shrink-0 text-[#5E626B]">{label}</dt>
+                <dd className="min-w-0 break-words font-mono font-medium tabular-nums text-[#181A1F] text-right">
                   {val}
                 </dd>
               </div>
@@ -209,7 +222,7 @@ export function PlotInspector({
       </div>
 
       {/* Footer Primary Actions */}
-      <div className="space-y-2 border-t border-[#E5E1D8] bg-white px-5 py-3.5">
+      <div className="space-y-2 border-t border-[#E5E1D8] bg-white px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5">
         <button
           type="button"
           onClick={() => onReserveInquiry(plot.id)}
@@ -221,23 +234,47 @@ export function PlotInspector({
               ? `Join Waitlist for ${plot.isCommercial ? `Shop ${plot.id}` : `Plot ${plot.id}`}`
               : `Inquire About Similar Plots`}
         </button>
-        <a
-          href={buildWhatsAppUrl(
-            buildPlotWhatsAppMessage(
-              plot,
-              brandName,
-              formatArea(pricing.areaSqFt, unit),
-              formatCurrency(pricing.totalPrice),
-            ),
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-[#1E8E4E] bg-[#1E8E4E] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#17733F]"
-        >
-          <WhatsAppIcon className="h-4 w-4 shrink-0" />
-          <span>Enquire on WhatsApp</span>
-        </a>
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={buildPhoneCallUrl()}
+            aria-label={`Call ${WHATSAPP_RAW_NUMBER} for enquiries`}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#1B4332] bg-white px-3 py-2.5 text-xs font-semibold text-[#1B4332] transition-colors hover:bg-[#F1F6F3] whitespace-nowrap"
+          >
+            <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Call Now</span>
+          </a>
+          <a
+            href={buildWhatsAppUrl(
+              buildPlotWhatsAppMessage(
+                plot,
+                brandName,
+                formatArea(pricing.areaSqFt, unit),
+                formatCurrency(pricing.totalPrice),
+              ),
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#1E8E4E] bg-[#1E8E4E] px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#17733F] whitespace-nowrap"
+          >
+            <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
+            <span>WhatsApp</span>
+          </a>
+        </div>
       </div>
     </aside>
+  );
+
+  if (docked) return content;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Plot ${plot.id} details`}
+    >
+      {content}
+    </div>
   );
 }

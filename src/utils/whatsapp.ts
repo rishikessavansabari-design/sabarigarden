@@ -15,6 +15,13 @@ export function buildWhatsAppUrl(message?: string): string {
 }
 
 /**
+ * Builds a direct click-to-call URL for Sabari Garden enquiries.
+ */
+export function buildPhoneCallUrl(): string {
+  return `tel:+${WHATSAPP_INTL_NUMBER}`;
+}
+
+/**
  * Formats a concise general enquiry message for WhatsApp.
  */
 export function buildGeneralWhatsAppMessage(brand: string): string {
