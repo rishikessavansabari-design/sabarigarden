@@ -15,7 +15,7 @@ test('uses exact owner-provided Sabari Garden coordinates for pin and label', ()
     PLOT_MAPS_SHARE_URL,
     'https://maps.app.goo.gl/nCnH482LhRu36rMy6',
   );
-  assert.equal(PLOT_LOCATION_LABEL, '10.548386, 77.019270');
+  assert.equal(PLOT_LOCATION_LABEL, 'Sabari Garden, Manjanaickanur (10.548386, 77.019270)');
 });
 
 test('builds directions URL from visitor current location when origin is omitted', () => {

@@ -8,7 +8,7 @@ export const PLOT_COORDS = {
 
 export const PLOT_MAPS_SHARE_URL = 'https://maps.app.goo.gl/nCnH482LhRu36rMy6';
 
-export const PLOT_LOCATION_LABEL = `${PLOT_COORDS.lat.toFixed(6)}, ${PLOT_COORDS.lng.toFixed(6)}`;
+export const PLOT_LOCATION_LABEL = `Sabari Garden, Manjanaickanur (${PLOT_COORDS.lat.toFixed(6)}, ${PLOT_COORDS.lng.toFixed(6)})`;
 
 export interface DirectionsOptions {
   origin?: string;

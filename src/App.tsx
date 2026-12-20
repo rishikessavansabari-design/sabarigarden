@@ -203,11 +203,14 @@ export default function App() {
     };
   }, []);
 
-  // Keep browser tab title synced with customizable brand name
+  // Keep browser tab title synced with customizable project name
   useEffect(() => {
+    const titleBase = estateMeta.project.toLowerCase().includes(estateMeta.brand.toLowerCase())
+      ? estateMeta.project
+      : `${estateMeta.brand} — ${estateMeta.project}`;
     document.title = devView
       ? `${estateMeta.brand} — Developer Portal`
-      : `${estateMeta.brand} — ${estateMeta.project}`;
+      : `${titleBase} — 3D Plot Masterplan`;
   }, [devView, estateMeta.brand, estateMeta.project]);
 
   useEffect(() => {

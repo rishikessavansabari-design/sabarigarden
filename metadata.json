@@ -1,6 +1,6 @@
 {
-  "name": "Alderwood Estates",
-  "description": "Interactive 3D masterplan and plot dimension explorer for The Meadowbrook Reserve.",
+  "name": "Sabari Garden, Manjanaickanur",
+  "description": "Interactive 3D masterplan and plot explorer for Sabari Garden, Manjanaickanur (DTCP 190/2024, RERA Approved). Inspect surveyed dimensions, 33 ft tar roads, Rupee pricing, and get Google Maps directions.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

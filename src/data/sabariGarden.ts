@@ -111,13 +111,13 @@ export const EXTERNAL_NE_ROAD_POLYGON_FT: ReadonlyArray<readonly [number, number
 
 export const SABARI_ESTATE_META: EstateMeta = {
   brand: 'Sabari Garden',
-  project: 'Sabari Garden — DTCP 190/2024',
-  location: 'DTCP Approved No. 190/2024 · RERA Approved',
+  project: 'Sabari Garden, Manjanaickanur',
+  location: 'Manjanaickanur · DTCP Approved No. 190/2024 · RERA Approved',
   heroSubtitle: 'Drag to orbit, click any plot (96 plots + 2 shops)',
   greenbeltAcres: 0.31,
   avenueWidthFt: 33,
   totalSiteAcres: 3.09,
-  salesAddress: 'Sabari Garden Layout, Near Panchayat Office',
+  salesAddress: 'Sabari Garden, Manjanaickanur, Near Panchayat Office',
   contactPhone: '+91 94424 23000',
   contactEmail: 'rishikessavansabari@gmail.com',
   pavilionHours: 'Open Daily · 9:00 AM to 6:30 PM',
