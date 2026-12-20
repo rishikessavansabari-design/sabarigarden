@@ -1,0 +1,6 @@
+{
+  "name": "Alderwood Estates",
+  "description": "Interactive 3D masterplan and plot dimension explorer for The Meadowbrook Reserve.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
