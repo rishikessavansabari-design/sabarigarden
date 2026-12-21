@@ -19,6 +19,7 @@ import {
   submitPublicInquiry,
 } from './lib/estateStore';
 import type {
+  CameraDragMode,
   CameraPreset,
   EstateMeta,
   InquiryRecord,
@@ -136,6 +137,7 @@ export default function App() {
   const [lightingMode, setLightingMode] = useState<LightingMode>('day');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
   const [cameraCommandSeq, setCameraCommandSeq] = useState(0);
+  const [dragMode, setDragMode] = useState<CameraDragMode>('pan');
   const [dockCollapsed, setDockCollapsed] = useState(false);
 
   const [savedIds, setSavedIds] = useState<string[]>(() => readStoredIds(STORAGE_SAVED_KEY));
@@ -673,6 +675,7 @@ export default function App() {
               lightingMode={lightingMode}
               cameraPreset={cameraPreset}
               cameraCommandSeq={cameraCommandSeq}
+              dragMode={dragMode}
               onSelectPlot={(id) => {
                 setSelectedPlotId(id);
               }}
@@ -683,7 +686,7 @@ export default function App() {
               {/* Minimal Top-Left Legend Plaque (solid rgba, no backdrop-blur over WebGL) */}
               <div className="rounded-md border border-[#D4CFC5] bg-[rgba(250,249,246,0.95)] px-2.5 py-1.5 shadow-sm sm:px-3.5 sm:py-2.5">
                 <p className="hidden text-[11px] font-medium text-[#373B42] sm:block">
-                  {estateMeta.heroSubtitle}
+                  {estateMeta.heroSubtitle.replace(/^Drag to orbit\b/i, 'Drag to pan across map, Orbit to rotate')}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-[#4E525B] sm:mt-1.5 sm:gap-3 sm:text-[11px]">
                   <span className="inline-flex items-center gap-1 sm:gap-1.5">
@@ -753,6 +756,8 @@ export default function App() {
               onToggleMassing={() => setShowMassing((prev) => !prev)}
               cameraPreset={cameraPreset}
               onCameraPreset={triggerCamera}
+              dragMode={dragMode}
+              onDragModeChange={setDragMode}
               lightingMode={lightingMode}
               onLightingChange={setLightingMode}
               hasSelectedPlot={selectedPlot !== null}

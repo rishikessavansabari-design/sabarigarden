@@ -113,7 +113,7 @@ export const SABARI_ESTATE_META: EstateMeta = {
   brand: 'Sabari Garden',
   project: 'Sabari Garden, Manjanaickanur',
   location: 'Manjanaickanur · DTCP Approved No. 190/2024 · RERA Approved',
-  heroSubtitle: 'Drag to orbit, click any plot (96 plots + 2 shops)',
+  heroSubtitle: 'Drag to pan across map, right-drag or Orbit to rotate, click any plot',
   greenbeltAcres: 0.31,
   avenueWidthFt: 33,
   totalSiteAcres: 3.09,

@@ -1,6 +1,7 @@
 export type PlotStatus = 'available' | 'reserved' | 'sold';
 export type UnitSystem = 'ft' | 'm';
 export type CameraPreset = 'overview' | 'top' | 'street' | 'mainroad' | 'focus';
+export type CameraDragMode = 'pan' | 'orbit';
 export type LightingMode = 'day' | 'golden';
 export type PlotFacing = 'North' | 'South' | 'East' | 'West' | 'North-East' | 'North-West' | 'South-East' | 'South-West';
 export type PlotBlock = 'North' | 'East' | 'West' | 'South';

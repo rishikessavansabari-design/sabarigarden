@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type {
+  CameraDragMode,
   CameraPreset,
   LightingMode,
   Plot,
@@ -11,6 +12,12 @@ import type {
   SketchReference,
   UnitSystem,
 } from '../types/plot';
+import {
+  clampPanTarget,
+  computeMasterplanPanBounds,
+  getCanvasCursor,
+  isClickWithinThreshold,
+} from '../utils/cameraControls';
 import {
   formatCents,
   FT_TO_M,
@@ -54,6 +61,7 @@ interface Masterplan3DProps {
   lightingMode: LightingMode;
   cameraPreset: CameraPreset;
   cameraCommandSeq: number;
+  dragMode?: CameraDragMode;
   onSelectPlot: (plotId: string | null) => void;
 }
 
@@ -115,8 +123,10 @@ export function Masterplan3D({
   lightingMode,
   cameraPreset,
   cameraCommandSeq,
+  dragMode = 'pan',
   onSelectPlot,
 }: Masterplan3DProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [hoveredInfo, setHoveredInfo] = useState<{
@@ -141,6 +151,7 @@ export function Masterplan3D({
       showSetbacks: boolean;
       showMassing: boolean;
       lightingMode: LightingMode;
+      dragMode: CameraDragMode;
     }) => void;
     flyToPreset: (preset: CameraPreset, plotId: string | null) => void;
     applySketchOverlay: (overlay: SketchReference | null) => void;
@@ -157,6 +168,7 @@ export function Masterplan3D({
     showSetbacks,
     showMassing,
     lightingMode,
+    dragMode,
   });
   latestStateRef.current = {
     selectedPlotId,
@@ -169,6 +181,7 @@ export function Masterplan3D({
     showSetbacks,
     showMassing,
     lightingMode,
+    dragMode,
   };
   const latestSketchRef = useRef<SketchReference | null>(sketchOverlay);
   latestSketchRef.current = sketchOverlay;
@@ -200,6 +213,8 @@ export function Masterplan3D({
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
+    renderer.domElement.style.cursor = 'grab';
+    renderer.domElement.style.touchAction = 'none';
     renderer.domElement.setAttribute('aria-label', 'Interactive 3D real estate masterplan showing plots and dimensions');
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
@@ -244,15 +259,58 @@ export function Masterplan3D({
       overviewTarget.z + (overviewBaseZ - overviewTarget.z) * portraitScale,
     );
 
+    const panBounds = computeMasterplanPanBounds(plots, roads);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(overviewTarget);
     controls.enableDamping = !isSoftwareGl;
-    controls.dampingFactor = 0.07;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = true;
+    controls.enableRotate = true;
+    controls.enableZoom = true;
+    controls.screenSpacePanning = false;
+    controls.panSpeed = 1.1;
+    controls.rotateSpeed = 0.78;
+    controls.zoomSpeed = 1.05;
     controls.minDistance = 14;
     controls.maxDistance = 760;
     controls.maxPolarAngle = Math.PI / 2 - 0.08;
     controls.minPolarAngle = 0.05;
+
+    const applyDragMode = (mode: CameraDragMode) => {
+      if (mode === 'orbit') {
+        controls.mouseButtons = {
+          LEFT: THREE.MOUSE.ROTATE,
+          MIDDLE: THREE.MOUSE.DOLLY,
+          RIGHT: THREE.MOUSE.PAN,
+        };
+        controls.touches = {
+          ONE: THREE.TOUCH.ROTATE,
+          TWO: THREE.TOUCH.DOLLY_PAN,
+        };
+      } else {
+        controls.mouseButtons = {
+          LEFT: THREE.MOUSE.PAN,
+          MIDDLE: THREE.MOUSE.DOLLY,
+          RIGHT: THREE.MOUSE.ROTATE,
+        };
+        controls.touches = {
+          ONE: THREE.TOUCH.PAN,
+          TWO: THREE.TOUCH.DOLLY_ROTATE,
+        };
+      }
+    };
+    applyDragMode(latestStateRef.current.dragMode);
     controls.update();
+
+    const syncDebugAttributes = () => {
+      const el = wrapperRef.current;
+      if (!el) return;
+      el.dataset.targetX = controls.target.x.toFixed(1);
+      el.dataset.targetZ = controls.target.z.toFixed(1);
+      el.dataset.camX = camera.position.x.toFixed(1);
+      el.dataset.camZ = camera.position.z.toFixed(1);
+    };
+    syncDebugAttributes();
 
     // Balanced warm/cool lighting rig (1 shadow-casting key light)
     const hemiLight = new THREE.HemisphereLight(0xdce8f2, 0x8d8974, 0.85);
@@ -707,6 +765,18 @@ export function Masterplan3D({
         }
 
         controls.update();
+        const clamped = clampPanTarget(
+          controls.target.x,
+          controls.target.y,
+          controls.target.z,
+          panBounds,
+        );
+        if (clamped.clamped) {
+          controls.target.set(clamped.x, clamped.y, clamped.z);
+          camera.position.x += clamped.dx;
+          camera.position.y += clamped.dy;
+          camera.position.z += clamped.dz;
+        }
         renderer.render(scene, camera);
 
         const done = () => {
@@ -723,12 +793,38 @@ export function Masterplan3D({
       });
     }
 
+    let isDragging = false;
+    const updateCursor = () => {
+      renderer.domElement.style.cursor = getCanvasCursor({
+        dragMode: latestStateRef.current.dragMode,
+        isDragging,
+        isHoveringPlot: hoveredPlotId !== null,
+      });
+    };
+
     // Cancel camera preset transition immediately on user drag/zoom
     const handleControlsStart = () => {
       camTransitionActive = false;
+      isDragging = true;
+      setHoveredInfo(null);
+      updateCursor();
+    };
+    const handleControlsEnd = () => {
+      isDragging = false;
+      updateCursor();
+      syncDebugAttributes();
+    };
+    const handleWindowPointerReset = () => {
+      if (isDragging) {
+        isDragging = false;
+        updateCursor();
+      }
     };
     controls.addEventListener('start', handleControlsStart);
+    controls.addEventListener('end', handleControlsEnd);
     controls.addEventListener('change', requestRender);
+    window.addEventListener('pointerup', handleWindowPointerReset);
+    window.addEventListener('pointercancel', handleWindowPointerReset);
 
     // Sync React visual state cleanly into the 3D scene without remounting
     const syncState = (opts: {
@@ -742,7 +838,10 @@ export function Masterplan3D({
       showSetbacks: boolean;
       showMassing: boolean;
       lightingMode: LightingMode;
+      dragMode: CameraDragMode;
     }) => {
+      applyDragMode(opts.dragMode);
+      updateCursor();
       // Lighting mood update
       if (opts.lightingMode === 'golden') {
         scene.background = new THREE.Color(0xebd9c3);
@@ -974,8 +1073,10 @@ export function Masterplan3D({
     };
 
     const handlePointerUp = (e: PointerEvent) => {
-      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (dist > 6) return; // User dragged camera orbit, ignore click
+      if (!isClickWithinThreshold(pointerDownPos.x, pointerDownPos.y, e.clientX, e.clientY, 6)) {
+        return; // User dragged across the masterplan, ignore click selection
+      }
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
       const hitPlot = getHitPlot(e.clientX, e.clientY);
       if (hitPlot) {
         onSelectPlotRef.current(hitPlot.id);
@@ -987,7 +1088,7 @@ export function Masterplan3D({
         setHoveredInfo(null);
         return;
       }
-      if (e.buttons > 0) {
+      if (e.buttons > 0 || isDragging) {
         setHoveredInfo(null);
         return;
       }
@@ -999,7 +1100,7 @@ export function Masterplan3D({
       const nextHoverId = hitPlot?.id ?? null;
       if (nextHoverId !== hoveredPlotId) {
         hoveredPlotId = nextHoverId;
-        renderer.domElement.style.cursor = nextHoverId ? 'pointer' : 'grab';
+        updateCursor();
         syncState(latestStateRef.current);
       }
 
@@ -1019,6 +1120,7 @@ export function Masterplan3D({
     const handlePointerLeave = () => {
       if (hoveredPlotId !== null) {
         hoveredPlotId = null;
+        updateCursor();
         syncState(latestStateRef.current);
       }
       setHoveredInfo(null);
@@ -1079,7 +1181,10 @@ export function Masterplan3D({
       clearTimeout(frameId);
       resizeObserver.disconnect();
       controls.removeEventListener('start', handleControlsStart);
+      controls.removeEventListener('end', handleControlsEnd);
       controls.removeEventListener('change', requestRender);
+      window.removeEventListener('pointerup', handleWindowPointerReset);
+      window.removeEventListener('pointercancel', handleWindowPointerReset);
       controls.dispose();
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
@@ -1117,6 +1222,7 @@ export function Masterplan3D({
       showSetbacks,
       showMassing,
       lightingMode,
+      dragMode,
     });
   }, [
     selectedPlotId,
@@ -1129,6 +1235,7 @@ export function Masterplan3D({
     showSetbacks,
     showMassing,
     lightingMode,
+    dragMode,
   ]);
 
   // Lightweight sketch underlay updates (no WebGL teardown)
@@ -1158,10 +1265,12 @@ export function Masterplan3D({
 
   return (
     <div
+      ref={wrapperRef}
       className="relative w-full h-full overflow-hidden select-none bg-[#E6ECEF]"
       data-testid="masterplan-canvas"
       data-selected-plot={selectedPlotId ?? ''}
       data-unit={unit}
+      data-drag-mode={dragMode}
     >
       {/* Isolated empty mount node for WebGL canvas */}
       <div ref={mountRef} className="w-full h-full" />
